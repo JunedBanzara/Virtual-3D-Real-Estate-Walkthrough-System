@@ -1,6 +1,7 @@
 /**
  * Central Furniture Catalog Data Layer & Persistence Store
  * Separates catalog data and pricing rules from 3D rendering.
+ * Preserves all existing SKUs and IDs while adding full modern residential items.
  */
 
 export const FURNITURE_CATEGORIES = [
@@ -8,11 +9,10 @@ export const FURNITURE_CATEGORIES = [
   { id: 'bedroom', name: 'Bedroom', icon: '🛏️' },
   { id: 'dining', name: 'Dining Room', icon: '🍽️' },
   { id: 'kitchen', name: 'Kitchen', icon: '🍳' },
-  { id: 'bathroom', name: 'Bathroom', icon: '🛁' },
-  { id: 'office', name: 'Home Office', icon: '💻' },
+  { id: 'office', name: 'Study & Home Office', icon: '💻' },
   { id: 'foyer', name: 'Entrance & Foyer', icon: '🚪' },
   { id: 'kids', name: "Kids' Room", icon: '🧸' },
-  { id: 'decor', name: 'Lighting & Decor', icon: '✨' }
+  { id: 'decor', name: 'Decorative Elements', icon: '✨' }
 ];
 
 export const PRICING_UNITS = [
@@ -22,7 +22,22 @@ export const PRICING_UNITS = [
 ];
 
 export const DEFAULT_FURNITURE_CATALOG = [
+  // =========================================================================
   // 1. 🛋️ LIVING ROOM
+  // =========================================================================
+  {
+    id: 'sofa_sectional',
+    name: 'Modern L-Shaped Sofa',
+    category: 'living',
+    sku: 'LR-SOF-002',
+    price: 64900,
+    unit: 'piece',
+    dim: '2.6 × 1.8 × 0.85 m',
+    dimensions: { width: 2.6, depth: 1.8, height: 0.85 },
+    description: 'Spacious L-shaped modular sectional sofa in textured upholstery with walnut plinth and throw pillows.',
+    enabled: true,
+    modelId: 'sofa_sectional'
+  },
   {
     id: 'sofa_3seater',
     name: '3-Seater Architect Sofa',
@@ -32,46 +47,33 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '2.2 × 0.9 × 0.85 m',
     dimensions: { width: 2.2, depth: 0.9, height: 0.85 },
-    description: 'Deep-seat Scandinavian 3-seater sofa with dark walnut frame and high-density performance fabric.',
+    description: 'Deep-seat contemporary 3-seater sofa with beige linen cushions, oak plinth, and brushed gold legs.',
     enabled: true,
     modelId: 'sofa_3seater'
   },
   {
-    id: 'sofa_sectional',
-    name: 'Sectional L-Sofa Lounge',
-    category: 'living',
-    sku: 'LR-SOF-002',
-    price: 64900,
-    unit: 'piece',
-    dim: '2.6 × 1.8 × 0.85 m',
-    dimensions: { width: 2.6, depth: 1.8, height: 0.85 },
-    description: 'Spacious L-shaped modular sectional sofa in navy upholstery with brass tipped legs.',
-    enabled: true,
-    modelId: 'sofa_sectional'
-  },
-  {
     id: 'loveseat',
-    name: 'Urban Loveseat (2-Seater)',
+    name: '2-Seater Urban Sofa',
     category: 'living',
     sku: 'LR-SOF-003',
     price: 24500,
     unit: 'piece',
     dim: '1.6 × 0.85 × 0.82 m',
     dimensions: { width: 1.6, depth: 0.85, height: 0.82 },
-    description: 'Compact 2-seater loveseat ideal for modern urban living and apartment balconies.',
+    description: 'Compact 2-seater velvet sofa ideal for urban living rooms and lounge corners.',
     enabled: true,
     modelId: 'loveseat'
   },
   {
     id: 'armchair',
-    name: 'Nordic Lounge Armchair',
+    name: 'Accent Lounge Chair',
     category: 'living',
     sku: 'LR-CHR-001',
     price: 16800,
     unit: 'piece',
     dim: '0.85 × 0.85 × 0.85 m',
     dimensions: { width: 0.85, depth: 0.85, height: 0.85 },
-    description: 'Accent lounge armchair with plush curved backrest and solid oak tapered legs.',
+    description: 'Sculpted accent chair with plush bouclé upholstery and solid natural oak tapered frame.',
     enabled: true,
     modelId: 'armchair'
   },
@@ -84,48 +86,61 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.9 × 1.0 × 1.0 m',
     dimensions: { width: 0.9, depth: 1.0, height: 1.0 },
-    description: 'Ergonomic manual reclining armchair upholstered in supple cognac leather.',
+    description: 'Ergonomic lounge recliner upholstered in supple cognac full-grain leather with swivel base.',
     enabled: true,
     modelId: 'recliner'
   },
   {
     id: 'coffee_table',
-    name: 'Modern Slate Coffee Table',
+    name: 'Marble & Walnut Coffee Table',
     category: 'living',
     sku: 'LR-TBL-001',
     price: 14500,
     unit: 'piece',
     dim: '1.2 × 0.6 × 0.45 m',
     dimensions: { width: 1.2, depth: 0.6, height: 0.45 },
-    description: 'Minimalist low-profile coffee table with black steel frame and natural wood top.',
+    description: 'Low-profile living room coffee table with Calacatta marble top, walnut shelf, and brushed brass frame.',
     enabled: true,
     modelId: 'coffee_table'
   },
   {
+    id: 'tv_unit',
+    name: 'Fluted TV Unit & OLED Display',
+    category: 'living',
+    sku: 'LR-ENT-001',
+    price: 29500,
+    unit: 'piece',
+    dim: '2.0 × 0.45 × 1.25 m',
+    dimensions: { width: 2.0, depth: 0.45, height: 1.25 },
+    description: 'Architectural fluted walnut entertainment unit with marble top and slim-bezel 55" OLED TV.',
+    enabled: true,
+    modelId: 'tv_unit'
+  },
+  {
+    id: 'tv_console',
+    name: 'Minimalist TV Console',
+    category: 'living',
+    sku: 'LR-ENT-002',
+    price: 21500,
+    unit: 'piece',
+    dim: '1.8 × 0.42 × 0.52 m',
+    dimensions: { width: 1.8, depth: 0.42, height: 0.52 },
+    description: 'Low-slung teak & matte black laminate TV console with slatted acoustic media doors.',
+    enabled: true,
+    modelId: 'tv_console'
+  },
+  {
     id: 'side_table',
-    name: 'Aura Side / End Table',
+    name: 'Marble & Brass Side Table',
     category: 'living',
     sku: 'LR-TBL-002',
     price: 6800,
     unit: 'piece',
     dim: '0.5 × 0.5 × 0.55 m',
     dimensions: { width: 0.5, depth: 0.5, height: 0.55 },
-    description: 'Cylindrical brass and smoked glass accent side table for reading corners.',
+    description: 'Round White Carrara marble top accent side table with sculpted black steel tripod legs.',
     enabled: true,
     modelId: 'side_table'
-  },
-  {
-    id: 'tv_unit',
-    name: 'Media Console & TV Unit',
-    category: 'living',
-    sku: 'LR-ENT-001',
-    price: 29500,
-    unit: 'piece',
-    dim: '2.0 × 0.45 × 0.5 m',
-    dimensions: { width: 2.0, depth: 0.45, height: 0.5 },
-    description: 'Floating-look entertainment console with fluted sliding panels and cable routing.',
-    enabled: true,
-    modelId: 'tv_unit'
   },
   {
     id: 'bookshelf_living',
@@ -136,7 +151,7 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '1.0 × 0.35 × 1.8 m',
     dimensions: { width: 1.0, depth: 0.35, height: 1.8 },
-    description: '5-shelf modular display bookshelf with matte black frame and walnut shelves.',
+    description: '5-shelf modular display bookshelf with matte black metal frame, oak shelves, books, and ceramics.',
     enabled: true,
     modelId: 'bookshelf_living'
   },
@@ -149,35 +164,89 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.8 × 0.8 × 0.48 m',
     dimensions: { width: 0.8, depth: 0.8, height: 0.48 },
-    description: 'Set of two circular nesting tables with Italian Carrara marble finish.',
+    description: 'Pair of circular nesting tables in Italian marble and dark walnut with brass accents.',
     enabled: true,
     modelId: 'nesting_tables'
   },
+  {
+    id: 'ottoman',
+    name: 'Round Bouclé Ottoman',
+    category: 'living',
+    sku: 'LR-OTT-001',
+    price: 8900,
+    unit: 'piece',
+    dim: '0.7 × 0.7 × 0.42 m',
+    dimensions: { width: 0.7, depth: 0.7, height: 0.42 },
+    description: 'Plush cylindrical upholstered ottoman pouf with recessed dark oak plinth.',
+    enabled: true,
+    modelId: 'ottoman'
+  },
+  {
+    id: 'floor_lamp_living',
+    name: 'Arched Brass Floor Lamp',
+    category: 'living',
+    sku: 'LR-LMP-001',
+    price: 14500,
+    unit: 'piece',
+    dim: '0.6 × 0.6 × 1.9 m',
+    dimensions: { width: 0.6, depth: 0.6, height: 1.9 },
+    description: 'Curved brushed gold overhanging floor lamp with solid marble base and warm diffuser.',
+    enabled: true,
+    modelId: 'floor_lamp_arc'
+  },
 
+  // =========================================================================
   // 2. 🛏️ BEDROOM
+  // =========================================================================
+  {
+    id: 'bed_king',
+    name: 'King-Size Architectural Bed',
+    category: 'bedroom',
+    sku: 'BR-BED-004',
+    price: 62000,
+    unit: 'piece',
+    dim: '2.0 × 2.15 × 1.15 m',
+    dimensions: { width: 2.0, depth: 2.15, height: 1.15 },
+    description: 'Grand 6x6.5ft King bed with fluted walnut headboard, linen upholstery, and layered duvet.',
+    enabled: true,
+    modelId: 'bed_king'
+  },
   {
     id: 'bed_queen',
-    name: 'King Luxury Upholstered Bed',
+    name: 'Queen-Size Luxury Bed',
     category: 'bedroom',
     sku: 'BR-BED-001',
     price: 52000,
     unit: 'piece',
-    dim: '2.1 × 1.8 × 1.1 m',
-    dimensions: { width: 1.8, depth: 2.1, height: 1.1 },
-    description: 'King size architectural platform bed with tufted headboard and walnut base.',
+    dim: '1.75 × 2.1 × 1.1 m',
+    dimensions: { width: 1.75, depth: 2.1, height: 1.1 },
+    description: 'Queen size architectural platform bed with channeled headboard, walnut base, and plush bedding.',
     enabled: true,
     modelId: 'bed_queen'
   },
   {
+    id: 'modern_upholstered_bed',
+    name: 'Modern Upholstered Bed',
+    category: 'bedroom',
+    sku: 'BR-BED-005',
+    price: 56500,
+    unit: 'piece',
+    dim: '1.85 × 2.15 × 1.05 m',
+    dimensions: { width: 1.85, depth: 2.15, height: 1.05 },
+    description: 'Contemporary wrap-around bouclé upholstered bed with soft rounded rails and throw cushions.',
+    enabled: true,
+    modelId: 'modern_upholstered_bed'
+  },
+  {
     id: 'platform_bed',
-    name: 'Minimalist Platform Bed',
+    name: 'Minimalist Oak Platform Bed',
     category: 'bedroom',
     sku: 'BR-BED-002',
     price: 36000,
     unit: 'piece',
-    dim: '2.1 × 1.6 × 0.8 m',
-    dimensions: { width: 1.6, depth: 2.1, height: 0.8 },
-    description: 'Low-slung Japanese inspired platform bed frame in natural oak.',
+    dim: '1.9 × 2.2 × 0.85 m',
+    dimensions: { width: 1.9, depth: 2.2, height: 0.85 },
+    description: 'Low-slung Japanese-inspired platform bed frame in natural oak with floating side ledges.',
     enabled: true,
     modelId: 'platform_bed'
   },
@@ -188,35 +257,35 @@ export const DEFAULT_FURNITURE_CATALOG = [
     sku: 'BR-BED-003',
     price: 58000,
     unit: 'piece',
-    dim: '2.1 × 1.7 × 1.05 m',
+    dim: '1.7 × 2.1 × 1.05 m',
     dimensions: { width: 1.7, depth: 2.1, height: 1.05 },
-    description: 'Easy-lift gas hydraulic under-bed storage unit with plush linen upholstery.',
+    description: 'Easy-lift under-bed storage unit with dark walnut veneer and linen headboard.',
     enabled: true,
     modelId: 'storage_bed'
   },
   {
     id: 'bedside_table',
-    name: 'Nightstand with Luminaire',
+    name: 'Bedside Table with Lamp',
     category: 'bedroom',
     sku: 'BR-NST-001',
     price: 8500,
     unit: 'piece',
-    dim: '0.45 × 0.4 × 0.52 m',
-    dimensions: { width: 0.45, depth: 0.4, height: 0.52 },
-    description: 'Floating style nightstand with soft-close drawer and brushed brass handle.',
+    dim: '0.48 × 0.42 × 0.55 m',
+    dimensions: { width: 0.48, depth: 0.42, height: 0.55 },
+    description: 'Fluted walnut nightstand with brass handle, marble top, and warm linen bedside lamp.',
     enabled: true,
     modelId: 'bedside_table'
   },
   {
     id: 'wardrobe_3door',
-    name: '3-Door Premium Wardrobe',
+    name: '3-Door Designer Wardrobe',
     category: 'bedroom',
     sku: 'BR-WDB-001',
     price: 48000,
     unit: 'piece',
     dim: '1.6 × 0.6 × 2.2 m',
     dimensions: { width: 1.6, depth: 0.6, height: 2.2 },
-    description: 'Full height triple-door wardrobe with integrated hanger rods and drawer towers.',
+    description: 'Full-height 3-door wardrobe in white matte laminate & natural oak carcass with brass pulls.',
     enabled: true,
     modelId: 'wardrobe_3door'
   },
@@ -229,22 +298,48 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '2.0 × 0.65 × 2.2 m',
     dimensions: { width: 2.0, depth: 0.65, height: 2.2 },
-    description: 'Luxury floor-to-ceiling sliding wardrobe with tinted mirror front panels.',
+    description: 'Floor-to-ceiling sliding wardrobe with tinted glass mirror and fluted walnut shutter.',
     enabled: true,
     modelId: 'sliding_wardrobe'
   },
   {
     id: 'dressing_table',
-    name: 'Vanity Dressing Console',
+    name: 'LED Vanity Dressing Table',
     category: 'bedroom',
     sku: 'BR-DRS-001',
     price: 26500,
     unit: 'piece',
-    dim: '1.1 × 0.45 × 1.4 m',
-    dimensions: { width: 1.1, depth: 0.45, height: 1.4 },
-    description: 'Modern vanity table with integrated LED illuminated arch mirror and dual organizer.',
+    dim: '1.1 × 0.45 × 1.55 m',
+    dimensions: { width: 1.1, depth: 0.45, height: 1.55 },
+    description: 'Modern vanity dressing console with marble top, backlit arch mirror, and cushioned pouf.',
     enabled: true,
     modelId: 'dressing_table'
+  },
+  {
+    id: 'bedroom_study_table',
+    name: 'Bedroom Study Table',
+    category: 'bedroom',
+    sku: 'BR-DSK-001',
+    price: 22500,
+    unit: 'piece',
+    dim: '1.25 × 0.6 × 0.75 m',
+    dimensions: { width: 1.25, depth: 0.6, height: 0.75 },
+    description: 'Sleek bedroom writing & laptop desk in natural oak with two soft-close drawers.',
+    enabled: true,
+    modelId: 'bedroom_study_table'
+  },
+  {
+    id: 'bedroom_chair',
+    name: 'Upholstered Bedroom Chair',
+    category: 'bedroom',
+    sku: 'BR-CHR-001',
+    price: 11200,
+    unit: 'piece',
+    dim: '0.62 × 0.6 × 0.82 m',
+    dimensions: { width: 0.62, depth: 0.6, height: 0.82 },
+    description: 'Curved barrel-back bouclé bedroom accent & study chair with solid walnut legs.',
+    enabled: true,
+    modelId: 'bedroom_chair'
   },
   {
     id: 'chest_drawers',
@@ -255,12 +350,27 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.9 × 0.45 × 1.05 m',
     dimensions: { width: 0.9, depth: 0.45, height: 1.05 },
-    description: 'Solid wood drawer chest with four deep compartments and recessed pulls.',
+    description: 'Solid walnut drawer chest with four beveled fronts and recessed brass pulls.',
     enabled: true,
     modelId: 'chest_drawers'
   },
 
+  // =========================================================================
   // 3. 🍽️ DINING ROOM
+  // =========================================================================
+  {
+    id: 'dining_table_4',
+    name: '4-Seater Dining Table',
+    category: 'dining',
+    sku: 'DR-TBL-004',
+    price: 28500,
+    unit: 'piece',
+    dim: '1.35 × 0.85 × 0.76 m',
+    dimensions: { width: 1.35, depth: 0.85, height: 0.76 },
+    description: 'Compact 4-seater dining table with rounded Statuario marble top and tapered oak legs.',
+    enabled: true,
+    modelId: 'dining_table_4'
+  },
   {
     id: 'dining_table_6',
     name: '6-Seater Walnut Dining Table',
@@ -268,24 +378,50 @@ export const DEFAULT_FURNITURE_CATALOG = [
     sku: 'DR-TBL-001',
     price: 42000,
     unit: 'piece',
-    dim: '1.8 × 0.9 × 0.76 m',
-    dimensions: { width: 1.8, depth: 0.9, height: 0.76 },
-    description: 'Chamfered edge solid walnut dining table seating 6 to 8 guests comfortably.',
+    dim: '1.8 × 0.95 × 0.76 m',
+    dimensions: { width: 1.8, depth: 0.95, height: 0.76 },
+    description: 'Chamfered edge solid walnut 6-seater dining table with architectural black steel base.',
     enabled: true,
     modelId: 'dining_table_6'
   },
   {
+    id: 'dining_table_8',
+    name: '8-Seater Grand Dining Table',
+    category: 'dining',
+    sku: 'DR-TBL-008',
+    price: 68000,
+    unit: 'piece',
+    dim: '2.4 × 1.05 × 0.76 m',
+    dimensions: { width: 2.4, depth: 1.05, height: 0.76 },
+    description: 'Grand 8-seater Italian marble & fluted walnut pedestal dining table for luxury residences.',
+    enabled: true,
+    modelId: 'dining_table_8'
+  },
+  {
     id: 'dining_chair',
-    name: 'Velvet Dining Chair (Single)',
+    name: 'Modern Velvet Dining Chair',
     category: 'dining',
     sku: 'DR-CHR-001',
     price: 6500,
     unit: 'piece',
-    dim: '0.48 × 0.5 × 0.85 m',
-    dimensions: { width: 0.48, depth: 0.5, height: 0.85 },
-    description: 'Curved shell dining chair upholstered in stain-resistant velvet with matte black legs.',
+    dim: '0.5 × 0.52 × 0.84 m',
+    dimensions: { width: 0.5, depth: 0.52, height: 0.84 },
+    description: 'Curved wrap-around shell dining chair upholstered in velvet with matte black tapered legs.',
     enabled: true,
     modelId: 'dining_chair'
+  },
+  {
+    id: 'crockery_cabinet',
+    name: 'Illuminated Crockery Unit',
+    category: 'dining',
+    sku: 'DR-CAB-001',
+    price: 39000,
+    unit: 'piece',
+    dim: '1.05 × 0.44 × 1.9 m',
+    dimensions: { width: 1.05, depth: 0.44, height: 1.9 },
+    description: 'Tempered clear glass upper crockery showcase with internal dinnerware and fluted walnut base.',
+    enabled: true,
+    modelId: 'crockery_cabinet'
   },
   {
     id: 'bench_dining',
@@ -296,7 +432,7 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '1.4 × 0.4 × 0.46 m',
     dimensions: { width: 1.4, depth: 0.4, height: 0.46 },
-    description: 'Solid oak dining bench pairing seamlessly with modern dining tables.',
+    description: 'Solid oak & linen upholstered dining bench pairing cleanly with 6-seater tables.',
     enabled: true,
     modelId: 'bench_dining'
   },
@@ -309,22 +445,9 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '1.6 × 0.45 × 0.8 m',
     dimensions: { width: 1.6, depth: 0.45, height: 0.8 },
-    description: 'Buffet credenza with slatted wooden doors and internal cutlery storage.',
+    description: 'Buffet credenza with fluted wood doors, marble top, and brushed brass legs.',
     enabled: true,
     modelId: 'sideboard_dining'
-  },
-  {
-    id: 'crockery_cabinet',
-    name: 'Glass Crockery Display Cabinet',
-    category: 'dining',
-    sku: 'DR-CAB-001',
-    price: 39000,
-    unit: 'piece',
-    dim: '1.0 × 0.42 × 1.85 m',
-    dimensions: { width: 1.0, depth: 0.42, height: 1.85 },
-    description: 'Tempered glass illuminated crockery showcase with brass hardware.',
-    enabled: true,
-    modelId: 'crockery_cabinet'
   },
   {
     id: 'bar_stool',
@@ -333,52 +456,119 @@ export const DEFAULT_FURNITURE_CATALOG = [
     sku: 'DR-STL-001',
     price: 5900,
     unit: 'piece',
-    dim: '0.42 × 0.42 × 0.95 m',
-    dimensions: { width: 0.42, depth: 0.42, height: 0.95 },
-    description: 'Height-adjustable hydraulic counter stool with leather seat and footrest.',
+    dim: '0.44 × 0.44 × 0.95 m',
+    dimensions: { width: 0.44, depth: 0.44, height: 0.95 },
+    description: 'Counter-height swivel stool with cognac leather bucket seat and matte black footrest.',
     enabled: true,
     modelId: 'bar_stool'
   },
 
+  // =========================================================================
   // 4. 🍳 KITCHEN
+  // =========================================================================
+  {
+    id: 'modular_kitchen_cabinets',
+    name: 'Modular Kitchen Cabinet Suite',
+    category: 'kitchen',
+    sku: 'KT-MOD-001',
+    price: 82000,
+    unit: 'piece',
+    dim: '2.4 × 0.65 × 2.15 m',
+    dimensions: { width: 2.4, depth: 0.65, height: 2.15 },
+    description: 'Complete linear modular kitchen assembly with base drawers, granite counter, sink, hob, and wall shutters.',
+    enabled: true,
+    modelId: 'modular_kitchen_cabinets'
+  },
   {
     id: 'base_cabinets',
-    name: 'Modular Base Cabinet Unit (1.2m)',
+    name: 'Base Kitchen Cabinets',
     category: 'kitchen',
     sku: 'KT-CAB-001',
     price: 24000,
     unit: 'rft',
-    dim: '1.2 × 0.6 × 0.88 m',
-    dimensions: { width: 1.2, depth: 0.6, height: 0.88 },
-    description: 'High-gloss acrylic waterproof base cabinets with quartz countertop.',
+    dim: '1.2 × 0.62 × 0.88 m',
+    dimensions: { width: 1.2, depth: 0.62, height: 0.88 },
+    description: 'Matte laminate waterproof base cabinets with white quartz countertop and brushed steel pulls.',
     enabled: true,
     modelId: 'base_cabinets'
   },
   {
     id: 'wall_cabinets',
-    name: 'Upper Wall Hanging Cabinets',
+    name: 'Upper Wall Cabinets',
     category: 'kitchen',
     sku: 'KT-CAB-002',
     price: 18500,
     unit: 'rft',
-    dim: '1.2 × 0.35 × 0.7 m',
-    dimensions: { width: 1.2, depth: 0.35, height: 0.7 },
-    description: 'Handleless push-to-open overhead wall cabinets with bottom LED strip channel.',
+    dim: '1.2 × 0.35 × 0.72 m',
+    dimensions: { width: 1.2, depth: 0.35, height: 0.72 },
+    description: 'Handleless overhead wall cabinets in natural oak & frosted glass with under-cabinet LED strip.',
     enabled: true,
     modelId: 'wall_cabinets'
   },
   {
     id: 'kitchen_island',
-    name: 'Central Kitchen Island',
+    name: 'Waterfall Kitchen Island',
     category: 'kitchen',
     sku: 'KT-ISL-001',
     price: 48000,
     unit: 'piece',
-    dim: '1.8 × 0.9 × 0.9 m',
-    dimensions: { width: 1.8, depth: 0.9, height: 0.9 },
-    description: 'Freestanding kitchen island with waterfall marble top and storage drawers.',
+    dim: '1.8 × 0.95 × 0.9 m',
+    dimensions: { width: 1.8, depth: 0.95, height: 0.9 },
+    description: 'Freestanding island with Calacatta waterfall stone, undermount SS sink, arched faucet, and drawers.',
     enabled: true,
     modelId: 'kitchen_island'
+  },
+  {
+    id: 'kitchen_countertop',
+    name: 'Black Granite Kitchen Countertop',
+    category: 'kitchen',
+    sku: 'KT-CNT-001',
+    price: 26500,
+    unit: 'rft',
+    dim: '1.8 × 0.65 × 0.9 m',
+    dimensions: { width: 1.8, depth: 0.65, height: 0.9 },
+    description: 'Absolute Black granite kitchen counter module with integrated induction hob and backsplash.',
+    enabled: true,
+    modelId: 'kitchen_countertop'
+  },
+  {
+    id: 'refrigerator',
+    name: 'Double-Door Refrigerator',
+    category: 'kitchen',
+    sku: 'KT-APP-001',
+    price: 68500,
+    unit: 'piece',
+    dim: '0.9 × 0.72 × 1.82 m',
+    dimensions: { width: 0.9, depth: 0.72, height: 1.82 },
+    description: 'Side-by-side brushed stainless steel French-door refrigerator with recessed water dispenser.',
+    enabled: true,
+    modelId: 'refrigerator'
+  },
+  {
+    id: 'built_in_oven',
+    name: 'Built-in Oven & Microwave Tower',
+    category: 'kitchen',
+    sku: 'KT-APP-002',
+    price: 44000,
+    unit: 'piece',
+    dim: '0.6 × 0.6 × 2.1 m',
+    dimensions: { width: 0.6, depth: 0.6, height: 2.1 },
+    description: 'Tall built-in kitchen appliance tower with convection oven, microwave, and glass fascia.',
+    enabled: true,
+    modelId: 'built_in_oven'
+  },
+  {
+    id: 'kitchen_chimney',
+    name: 'Glass & Steel Kitchen Chimney',
+    category: 'kitchen',
+    sku: 'KT-CHM-001',
+    price: 22900,
+    unit: 'piece',
+    dim: '0.9 × 0.48 × 0.85 m',
+    dimensions: { width: 0.9, depth: 0.48, height: 0.85 },
+    description: 'Curved black tempered glass & brushed stainless steel baffle-filter kitchen exhaust chimney.',
+    enabled: true,
+    modelId: 'kitchen_chimney'
   },
   {
     id: 'tall_storage_kitchen',
@@ -389,7 +579,7 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.6 × 0.6 × 2.1 m',
     dimensions: { width: 0.6, depth: 0.6, height: 2.1 },
-    description: 'Full-height floor to ceiling pantry unit with 6 wire baskets.',
+    description: 'Full-height pantry storage unit in white laminate and natural oak accent.',
     enabled: true,
     modelId: 'tall_storage_kitchen'
   },
@@ -402,66 +592,14 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '1.5 × 0.5 × 1.05 m',
     dimensions: { width: 1.5, depth: 0.5, height: 1.05 },
-    description: 'Cantilevered bar counter for quick morning dining and meal prep.',
+    description: 'Cantilevered bar counter in white quartz and matte black steel support legs.',
     enabled: true,
     modelId: 'breakfast_counter'
   },
 
-  // 5. 🛁 BATHROOM
-  {
-    id: 'vanity_unit',
-    name: 'Wall-Hung Vanity & Basin',
-    category: 'bathroom',
-    sku: 'BA-VAN-001',
-    price: 22500,
-    unit: 'piece',
-    dim: '0.9 × 0.5 × 0.85 m',
-    dimensions: { width: 0.9, depth: 0.5, height: 0.85 },
-    description: 'Floating moisture-resistant vanity with integrated white ceramic sink and drawer.',
-    enabled: true,
-    modelId: 'vanity_unit'
-  },
-  {
-    id: 'mirror_cabinet_bath',
-    name: 'LED Illuminated Mirror Cabinet',
-    category: 'bathroom',
-    sku: 'BA-MIR-001',
-    price: 11500,
-    unit: 'piece',
-    dim: '0.8 × 0.16 × 0.75 m',
-    dimensions: { width: 0.8, depth: 0.16, height: 0.75 },
-    description: 'Smart anti-fog medicine cabinet with ambient backlit LED and razor socket.',
-    enabled: true,
-    modelId: 'mirror_cabinet_bath'
-  },
-  {
-    id: 'tall_cabinet_bath',
-    name: 'Tall Linen Bathroom Tower',
-    category: 'bathroom',
-    sku: 'BA-CAB-001',
-    price: 15800,
-    unit: 'piece',
-    dim: '0.42 × 0.35 × 1.8 m',
-    dimensions: { width: 0.42, depth: 0.35, height: 1.8 },
-    description: 'Slimline waterproof bathroom storage column for towels and toiletries.',
-    enabled: true,
-    modelId: 'tall_cabinet_bath'
-  },
-  {
-    id: 'open_shelves_bath',
-    name: 'Teak Ladder Towel Stand',
-    category: 'bathroom',
-    sku: 'BA-LAD-001',
-    price: 6400,
-    unit: 'piece',
-    dim: '0.5 × 0.3 × 1.4 m',
-    dimensions: { width: 0.5, depth: 0.3, height: 1.4 },
-    description: 'Natural oiled teak leaning ladder rack for plush bath towels.',
-    enabled: true,
-    modelId: 'open_shelves_bath'
-  },
-
-  // 6. 💻 HOME OFFICE
+  // =========================================================================
+  // 5. 💻 STUDY & HOME OFFICE
+  // =========================================================================
   {
     id: 'study_desk',
     name: 'Executive Walnut Study Desk',
@@ -471,7 +609,7 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '1.4 × 0.7 × 0.75 m',
     dimensions: { width: 1.4, depth: 0.7, height: 0.75 },
-    description: 'Spacious work desk with chamfered edges, modesty panel, and wire grommets.',
+    description: 'Work desk with chamfered walnut top, drawer pedestal, and leather desk blotter.',
     enabled: true,
     modelId: 'study_desk'
   },
@@ -484,7 +622,7 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.65 × 0.65 × 1.1 m',
     dimensions: { width: 0.65, depth: 0.65, height: 1.1 },
-    description: 'Breathable mesh ergonomic chair with dynamic lumbar support and 3D armrests.',
+    description: 'Breathable mesh ergonomic chair with lumbar support, 5-star chrome base, and armrests.',
     enabled: true,
     modelId: 'office_chair'
   },
@@ -497,20 +635,20 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '1.0 × 0.32 × 1.9 m',
     dimensions: { width: 1.0, depth: 0.32, height: 1.9 },
-    description: 'Heavy-duty steel and walnut bookshelf designed for legal folders and books.',
+    description: 'Architectural steel and walnut library bookshelf stocked with books and folders.',
     enabled: true,
     modelId: 'bookshelf_office'
   },
   {
     id: 'filing_cabinet',
-    name: 'Mobile 3-Drawer Underdesk Pedestal',
+    name: 'Mobile 3-Drawer Pedestal',
     category: 'office',
     sku: 'OF-CAB-001',
     price: 9800,
     unit: 'piece',
     dim: '0.42 × 0.5 × 0.62 m',
     dimensions: { width: 0.42, depth: 0.5, height: 0.62 },
-    description: 'Lockable steel drawer pedestal on casters with stationery organizer tray.',
+    description: 'Lockable matte black steel drawer pedestal on casters.',
     enabled: true,
     modelId: 'filing_cabinet'
   },
@@ -523,12 +661,14 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '1.6 × 1.2 × 0.75 m',
     dimensions: { width: 1.6, depth: 1.2, height: 0.75 },
-    description: 'Dual monitor L-shape corner desk with built-in power strip integration.',
+    description: 'L-shape workstation with ultrawide curved monitor and brushed steel legs.',
     enabled: true,
     modelId: 'computer_desk'
   },
 
+  // =========================================================================
   // 7. 🚪 ENTRANCE & FOYER
+  // =========================================================================
   {
     id: 'console_table_foyer',
     name: 'Marble & Brass Foyer Console',
@@ -538,7 +678,7 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '1.1 × 0.32 × 0.82 m',
     dimensions: { width: 1.1, depth: 0.32, height: 0.82 },
-    description: 'Slim entryway console table with Spanish marble top and sculptural brass base.',
+    description: 'Slim entryway console table with Calacatta marble top and sculptural brass frame.',
     enabled: true,
     modelId: 'console_table_foyer'
   },
@@ -551,7 +691,7 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.9 × 0.28 × 1.1 m',
     dimensions: { width: 0.9, depth: 0.28, height: 1.1 },
-    description: 'Space-saving entryway shoe cabinet storing up to 18 pairs in three tilt-out drawers.',
+    description: 'Space-saving walnut and white laminate entryway shoe cabinet.',
     enabled: true,
     modelId: 'shoe_cabinet'
   },
@@ -564,7 +704,7 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.45 × 0.45 × 1.8 m',
     dimensions: { width: 0.45, depth: 0.45, height: 1.8 },
-    description: 'Freestanding solid beechwood coat and umbrella stand with 8 staggered hooks.',
+    description: 'Freestanding brushed brass coat stand with marble plinth and staggered pegs.',
     enabled: true,
     modelId: 'coat_rack'
   },
@@ -577,12 +717,14 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.8 × 0.05 × 0.8 m',
     dimensions: { width: 0.8, depth: 0.05, height: 0.8 },
-    description: 'Brushed metal rimmed circular statement mirror for foyer welcoming walls.',
+    description: 'Brushed gold rimmed circular statement mirror for welcoming foyer walls.',
     enabled: true,
     modelId: 'mirror_foyer'
   },
 
+  // =========================================================================
   // 8. 🧸 KIDS' ROOM
+  // =========================================================================
   {
     id: 'single_bed_kids',
     name: 'Junior Single Platform Bed',
@@ -590,9 +732,9 @@ export const DEFAULT_FURNITURE_CATALOG = [
     sku: 'KD-BED-001',
     price: 23500,
     unit: 'piece',
-    dim: '1.95 × 1.0 × 0.85 m',
-    dimensions: { width: 1.0, depth: 1.95, height: 0.85 },
-    description: 'Playful rounded solid pine bed with pastel blue headboard panel.',
+    dim: '1.05 × 1.95 × 0.85 m',
+    dimensions: { width: 1.05, depth: 1.95, height: 0.85 },
+    description: 'Rounded solid oak junior bed with soft cushioned headboard and cotton bedding.',
     enabled: true,
     modelId: 'single_bed_kids'
   },
@@ -603,9 +745,9 @@ export const DEFAULT_FURNITURE_CATALOG = [
     sku: 'KD-BED-002',
     price: 44000,
     unit: 'piece',
-    dim: '2.0 × 1.05 × 1.65 m',
+    dim: '1.05 × 2.0 × 1.65 m',
     dimensions: { width: 1.05, depth: 2.0, height: 1.65 },
-    description: 'Sturdy twin bunk bed with rounded guardrails and ergonomic climb ladder.',
+    description: 'Sturdy twin bunk bed in white laminate & oak with rounded guardrails and angled ladder.',
     enabled: true,
     modelId: 'bunk_bed_kids'
   },
@@ -618,7 +760,7 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '1.0 × 0.55 × 0.7 m',
     dimensions: { width: 1.0, depth: 0.55, height: 0.7 },
-    description: 'Ergonomic study desk with tiltable top and stationery organizer trough.',
+    description: 'Rounded-corner study desk in white laminate and natural oak legs.',
     enabled: true,
     modelId: 'study_desk_kids'
   },
@@ -631,12 +773,92 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.95 × 0.38 × 0.78 m',
     dimensions: { width: 0.95, depth: 0.38, height: 0.78 },
-    description: 'Low child-accessible storage shelf with 9 removable pastel colored storage bins.',
+    description: 'Low child-accessible oak storage shelf with 9 removable woven fabric bins.',
     enabled: true,
     modelId: 'toy_storage_kids'
   },
 
-  // 9. ✨ LIGHTING & DECOR
+  // =========================================================================
+  // 9. ✨ DECORATIVE ELEMENTS
+  // =========================================================================
+  {
+    id: 'potted_monstera',
+    name: 'Indoor Monstera Plant',
+    category: 'decor',
+    sku: 'DC-PLN-001',
+    price: 4200,
+    unit: 'piece',
+    dim: '0.55 × 0.55 × 1.25 m',
+    dimensions: { width: 0.55, depth: 0.55, height: 1.25 },
+    description: 'Fluted ceramic planter with lush sculpted architectural Monstera fronds.',
+    enabled: true,
+    modelId: 'potted_monstera'
+  },
+  {
+    id: 'fiddle_leaf_plant',
+    name: 'Tall Fiddle Leaf Fig Plant',
+    category: 'decor',
+    sku: 'DC-PLN-002',
+    price: 5800,
+    unit: 'piece',
+    dim: '0.6 × 0.6 × 1.65 m',
+    dimensions: { width: 0.6, depth: 0.6, height: 1.65 },
+    description: 'Tall indoor Fiddle Leaf Fig tree in woven textured planter for living corners.',
+    enabled: true,
+    modelId: 'fiddle_leaf_plant'
+  },
+  {
+    id: 'abstract_canvas_art',
+    name: 'Framed Wall Painting',
+    category: 'decor',
+    sku: 'DC-ART-001',
+    price: 7800,
+    unit: 'piece',
+    dim: '1.2 × 0.05 × 0.9 m',
+    dimensions: { width: 1.2, depth: 0.05, height: 0.9 },
+    description: 'Contemporary textured gallery abstract painting in slim natural oak floating frame.',
+    enabled: true,
+    modelId: 'abstract_canvas_art'
+  },
+  {
+    id: 'persian_area_rug',
+    name: 'Hand-Knotted Textured Area Rug',
+    category: 'decor',
+    sku: 'DC-RUG-001',
+    price: 22000,
+    unit: 'piece',
+    dim: '2.6 × 1.9 × 0.02 m',
+    dimensions: { width: 2.6, depth: 1.9, height: 0.02 },
+    description: 'Plush woven wool & silk area rug in warm ivory, taupe, and charcoal geometric motif.',
+    enabled: true,
+    modelId: 'persian_area_rug'
+  },
+  {
+    id: 'ceiling_light',
+    name: 'Modern Ring Ceiling Chandelier',
+    category: 'decor',
+    sku: 'DC-LGT-002',
+    price: 24500,
+    unit: 'piece',
+    dim: '0.85 × 0.85 × 0.45 m',
+    dimensions: { width: 0.85, depth: 0.85, height: 0.45 },
+    description: 'Architectural brushed gold halo LED ring chandelier for living and dining rooms.',
+    enabled: true,
+    modelId: 'ceiling_light'
+  },
+  {
+    id: 'pendant_light_cluster',
+    name: 'Smoked Glass Pendant Lights',
+    category: 'decor',
+    sku: 'DC-LGT-001',
+    price: 18500,
+    unit: 'piece',
+    dim: '0.8 × 0.8 × 1.1 m',
+    dimensions: { width: 0.8, depth: 0.8, height: 1.1 },
+    description: 'Trio of staggered blown smoked glass pendant luminaires with warm Edison glow.',
+    enabled: true,
+    modelId: 'pendant_light_cluster'
+  },
   {
     id: 'floor_lamp_arc',
     name: 'Arched Brass Floor Lamp',
@@ -646,68 +868,49 @@ export const DEFAULT_FURNITURE_CATALOG = [
     unit: 'piece',
     dim: '0.6 × 0.6 × 1.9 m',
     dimensions: { width: 0.6, depth: 0.6, height: 1.9 },
-    description: 'Iconic curved overhanging floor lamp with heavy marble base and warm globe shade.',
+    description: 'Curved overhanging floor lamp with solid marble base and warm dome shade.',
     enabled: true,
     modelId: 'floor_lamp_arc'
   },
   {
-    id: 'potted_monstera',
-    name: 'Indoor Potted Monstera Plant',
+    id: 'decor_accessories',
+    name: 'Ceramic Vases & Books Ensemble',
     category: 'decor',
-    sku: 'DC-PLN-001',
-    price: 4200,
+    sku: 'DC-ACC-001',
+    price: 4800,
     unit: 'piece',
-    dim: '0.5 × 0.5 × 1.2 m',
-    dimensions: { width: 0.5, depth: 0.5, height: 1.2 },
-    description: 'Large ceramic fluted planter with thriving architectural Swiss Cheese Monstera.',
+    dim: '0.45 × 0.35 × 0.32 m',
+    dimensions: { width: 0.45, depth: 0.35, height: 0.32 },
+    description: 'Curated coffee-table centerpiece with ribbed ceramic vases, art books, and brass tray.',
     enabled: true,
-    modelId: 'potted_monstera'
-  },
-  {
-    id: 'abstract_canvas_art',
-    name: 'Framed Gallery Canvas Art',
-    category: 'decor',
-    sku: 'DC-ART-001',
-    price: 7800,
-    unit: 'piece',
-    dim: '1.2 × 0.05 × 0.9 m',
-    dimensions: { width: 1.2, depth: 0.05, height: 0.9 },
-    description: 'Contemporary minimalist acrylic abstract painting in slim oak floating frame.',
-    enabled: true,
-    modelId: 'abstract_canvas_art'
-  },
-  {
-    id: 'pendant_light_cluster',
-    name: 'Smoked Glass Pendant Chandelier',
-    category: 'decor',
-    sku: 'DC-LGT-001',
-    price: 18500,
-    unit: 'piece',
-    dim: '0.8 × 0.8 × 1.1 m',
-    dimensions: { width: 0.8, depth: 0.8, height: 1.1 },
-    description: 'Trio of blown amber glass hanging pendants for dining rooms and kitchen counters.',
-    enabled: true,
-    modelId: 'pendant_light_cluster'
-  },
-  {
-    id: 'persian_area_rug',
-    name: 'Large Hand-Knotted Area Rug',
-    category: 'decor',
-    sku: 'DC-RUG-001',
-    price: 22000,
-    unit: 'piece',
-    dim: '2.5 × 1.8 × 0.02 m',
-    dimensions: { width: 2.5, depth: 1.8, height: 0.02 },
-    description: 'Plush low-pile textured area rug in neutral distressed ivory and charcoal tones.',
-    enabled: true,
-    modelId: 'persian_area_rug'
+    modelId: 'decor_accessories'
   }
 ];
 
 const STORAGE_KEY = 'interior_studio_furniture_catalog_v2';
 
+export function isDisallowedCatalogItem(item) {
+  if (!item) return true;
+  const id = String(item.id || '').toLowerCase();
+  const cat = String(item.category || '').toLowerCase();
+  const name = String(item.name || '').toLowerCase();
+  return (
+    cat === 'bathroom' ||
+    id.includes('curtain') ||
+    name.includes('curtain') ||
+    id.includes('bath') ||
+    id.includes('toilet') ||
+    id.includes('washbasin') ||
+    id.includes('shower') ||
+    name.includes('bathroom') ||
+    name.includes('toilet') ||
+    name.includes('bathtub')
+  );
+}
+
 /**
- * Loads the active catalog from localStorage or initial defaults
+ * Loads the active catalog from localStorage and merges any newly added default SKUs
+ * so existing user pricing edits are preserved while upgraded catalogue items appear immediately.
  */
 export function loadCatalogFromStorage() {
   try {
@@ -715,7 +918,19 @@ export function loadCatalogFromStorage() {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        const sanitizedSaved = parsed.filter((item) => !isDisallowedCatalogItem(item));
+        const savedById = new Map(sanitizedSaved.map((item) => [item.id, item]));
+        const merged = DEFAULT_FURNITURE_CATALOG.map((def) => {
+          const existing = savedById.get(def.id);
+          return existing ? { ...def, price: existing.price, enabled: existing.enabled } : def;
+        });
+        // Also preserve any custom admin-created SKUs (excluding bathroom/curtains)
+        sanitizedSaved.forEach((item) => {
+          if (!DEFAULT_FURNITURE_CATALOG.some((d) => d.id === item.id)) {
+            merged.push(item);
+          }
+        });
+        return merged;
       }
     }
   } catch (err) {

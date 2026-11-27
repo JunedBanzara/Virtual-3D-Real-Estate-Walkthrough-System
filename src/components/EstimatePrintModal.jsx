@@ -1,41 +1,39 @@
 import React from 'react';
 import { formatINR } from '../utils/units';
 import { FURNITURE_CATEGORIES } from '../data/furnitureCatalog';
+import { calculateQuotation } from '../utils/quotationEngine';
 
 export default function EstimatePrintModal({
   isOpen,
   onClose,
   project,
-  stagedItems = []
+  stagedItems = [],
+  materials = []
 }) {
   if (!isOpen) return null;
 
-  const quoteRef = 'EST-' + String(Math.abs(((project?.name || 'EST') + (project?.id || '')).split('').reduce((a, c) => ((a << 5) - a) + c.charCodeAt(0), 0) || 104256)).slice(0, 6);
+  const quoteRef =
+    'EST-' +
+    String(
+      Math.abs(
+        ((project?.name || 'EST') + (project?.id || ''))
+          .split('')
+          .reduce((a, c) => (a << 5) - a + c.charCodeAt(0), 0) || 104256
+      )
+    ).slice(0, 6);
 
-  // Aggregate items
-  const map = new Map();
-  stagedItems.forEach((item) => {
-    const key = item.productId || item.name;
-    if (!map.has(key)) {
-      map.set(key, {
-        productId: item.productId,
-        name: item.name,
-        category: item.category || 'living',
-        unitPrice: item.price || 0,
-        quantity: 1
-      });
-    } else {
-      const existing = map.get(key);
-      existing.quantity += 1;
-    }
+  const quote = calculateQuotation({
+    stagedItems,
+    rooms: project?.rooms || [],
+    materials,
+    includeInstallation: true,
+    includeTax: true,
+    includeMaterials: false
   });
 
-  const items = Array.from(map.values());
-  const furnitureSubtotal = items.reduce((acc, i) => acc + i.unitPrice * i.quantity, 0);
-  const installationCharge = furnitureSubtotal * 0.05; // 5%
-  const taxable = furnitureSubtotal + installationCharge;
-  const taxCharge = taxable * 0.18; // 18% GST
-  const grandTotal = taxable + taxCharge;
+  const items = quote.aggregatedItems;
+  const totalAreaM2 = (project?.rooms || []).reduce((acc, r) => acc + r.width * r.length, 0);
+  const totalAreaSqFt = Math.round(totalAreaM2 * 10.7639104);
 
   const quoteDate = new Date().toLocaleDateString('en-IN', {
     day: 'numeric',
@@ -50,7 +48,6 @@ export default function EstimatePrintModal({
   return (
     <div className="modal-backdrop print-modal-backdrop">
       <div className="print-modal-container">
-        {/* Modal Controls (Hidden when printing) */}
         <div className="print-modal-top-bar no-print">
           <div className="top-bar-info">
             <span>📄 Print / Export Quotation View</span>
@@ -65,13 +62,11 @@ export default function EstimatePrintModal({
           </div>
         </div>
 
-        {/* Printable Invoice / Quotation Sheet */}
         <div className="printable-quotation-sheet" id="printable-quotation">
-          {/* Header */}
           <div className="quote-header">
             <div className="quote-brand">
-              <h2 className="quote-company-name">ARCHITECTURAL INTERIOR STUDIO</h2>
-              <p className="quote-tagline">3D Virtual Space Planning & Interior Design Estimation</p>
+              <h2 className="quote-company-name">ARCHSTUDIO 3D · ARCHITECTURAL INTERIORS</h2>
+              <p className="quote-tagline">3D Residential Space Planning &amp; Interior Design Estimation</p>
             </div>
             <div className="quote-meta-box">
               <div className="quote-ref-badge">{quoteRef}</div>
@@ -81,24 +76,21 @@ export default function EstimatePrintModal({
 
           <div className="quote-divider" />
 
-          {/* Project Details */}
           <div className="quote-details-grid">
             <div className="details-col">
               <span className="details-label">PROJECT NAME</span>
               <h3 className="details-val">{project?.name || 'Architectural Residence'}</h3>
               <p className="details-sub">
-                Rooms: {project?.rooms?.length || 0} | Total Area:{' '}
-                {project?.rooms?.reduce((acc, r) => acc + r.width * r.length, 0).toFixed(1)} m²
+                Rooms: {project?.rooms?.length || 0} | Total Area: {totalAreaSqFt} sq ft ({totalAreaM2.toFixed(1)} m²)
               </p>
             </div>
             <div className="details-col align-right">
               <span className="details-label">ESTIMATE TYPE</span>
-              <h3 className="details-val">Furnishing & Staging Spec</h3>
+              <h3 className="details-val">Furnishing &amp; Staging Spec</h3>
               <p className="details-sub">Currency: INR (₹) | Pricing Basis: MRP</p>
             </div>
           </div>
 
-          {/* Itemised Table */}
           <table className="quote-table">
             <thead>
               <tr>
@@ -112,14 +104,12 @@ export default function EstimatePrintModal({
             </thead>
             <tbody>
               {items.map((item, idx) => (
-                <tr key={idx}>
+                <tr key={item.productId || idx}>
                   <td>{idx + 1}</td>
                   <td>
                     <strong>{item.name}</strong>
                   </td>
-                  <td>
-                    {FURNITURE_CATEGORIES.find((c) => c.id === item.category)?.name || item.category}
-                  </td>
+                  <td>{FURNITURE_CATEGORIES.find((c) => c.id === item.category)?.name || item.category}</td>
                   <td style={{ textAlign: 'center' }}>{item.quantity}</td>
                   <td style={{ textAlign: 'right' }}>{formatINR(item.unitPrice)}</td>
                   <td style={{ textAlign: 'right' }}>
@@ -137,10 +127,37 @@ export default function EstimatePrintModal({
             </tbody>
           </table>
 
-          {/* Totals & Terms */}
+          {/* Room-wise Cost Summary */}
+          {quote.roomBreakdown.length > 0 && (
+            <div style={{ marginBottom: '1.25rem' }}>
+              <h4 style={{ fontSize: '0.85rem', marginBottom: '0.5rem', color: '#334155' }}>
+                Room-Wise Furnishing Breakdown
+              </h4>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '0.5rem' }}>
+                {quote.roomBreakdown.map((rb) => (
+                  <div
+                    key={rb.roomId}
+                    style={{
+                      padding: '0.5rem 0.75rem',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '6px',
+                      background: '#f8fafc',
+                      fontSize: '0.78rem'
+                    }}
+                  >
+                    <div style={{ fontWeight: 600 }}>{rb.roomName}</div>
+                    <div style={{ color: '#64748b' }}>
+                      {rb.itemCount} items · {formatINR(rb.furnitureCost)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="quote-bottom-section">
             <div className="quote-terms-box">
-              <h4>Terms & Specification Notes</h4>
+              <h4>Terms &amp; Specification Notes</h4>
               <ul>
                 <li>Prices are inclusive of standard manufacturer warranty on modular assemblies.</li>
                 <li>Delivery timeline: 3 to 4 weeks from order finalization and site measurement verification.</li>
@@ -151,25 +168,25 @@ export default function EstimatePrintModal({
             <div className="quote-totals-box">
               <div className="totals-row">
                 <span>Furniture Subtotal:</span>
-                <span>{formatINR(furnitureSubtotal)}</span>
+                <span>{formatINR(quote.furnitureSubtotal)}</span>
               </div>
               <div className="totals-row">
-                <span>Installation & White-Glove Assembly (5%):</span>
-                <span>+{formatINR(installationCharge)}</span>
+                <span>Installation &amp; White-Glove Assembly (5%):</span>
+                <span>+{formatINR(quote.installationCharge)}</span>
               </div>
               <div className="totals-row">
-                <span>Goods & Services Tax (GST 18%):</span>
-                <span>+{formatINR(taxCharge)}</span>
+                <span>Goods &amp; Services Tax (GST 18%):</span>
+                <span>+{formatINR(quote.taxCharge)}</span>
               </div>
               <div className="totals-row grand-total-row">
                 <span>Estimated Grand Total:</span>
-                <span>{formatINR(grandTotal)}</span>
+                <span>{formatINR(quote.grandTotal)}</span>
               </div>
             </div>
           </div>
 
           <div className="quote-footer">
-            <span>Generated via Virtual 3D Real Estate & Interior Design Studio</span>
+            <span>Generated via ArchStudio 3D Residential Planning &amp; Interior Platform</span>
             <span>Page 1 of 1</span>
           </div>
         </div>

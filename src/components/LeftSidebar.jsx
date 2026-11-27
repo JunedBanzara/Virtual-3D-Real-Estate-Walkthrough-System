@@ -1,136 +1,33 @@
 import React, { useState } from 'react';
-import { fromCanonicalMeters, toCanonicalMeters, formatMeasurement, formatINR } from '../utils/units';
-import { FURNITURE_CATEGORIES } from '../data/furnitureCatalog';
-import { SAMPLE_DESIGNS } from '../data/samples';
-import { WALL_MATERIAL_PRESETS, DESIGNER_WALL_PALETTE } from '../geometry/homeGenerator';
-
-const ROOM_TYPES = [
-  { id: 'living', name: 'Living Room', icon: '🛋️' },
-  { id: 'bedroom', name: 'Bedroom', icon: '🛏️' },
-  { id: 'dining', name: 'Dining Room', icon: '🍽️' },
-  { id: 'kitchen', name: 'Kitchen', icon: '🍳' },
-  { id: 'bathroom', name: 'Bathroom', icon: '🛁' },
-  { id: 'office', name: 'Home Office', icon: '💻' },
-  { id: 'foyer', name: 'Entrance & Foyer', icon: '🚪' },
-  { id: 'kids', name: "Kids' Room", icon: '🧸' },
-  { id: 'hallway', name: 'Hallway / Corridor', icon: '🚶' },
-  { id: 'other', name: 'Custom Space', icon: '📐' }
-];
-
-const FLOORING_OPTIONS = [
-  { id: 'hardwood', name: 'Natural Hardwood Oak', preview: '#b47846' },
-  { id: 'tile', name: 'Porcelain Vitrified Tile', preview: '#e2e8f0' },
-  { id: 'slate', name: 'Contemporary Slate', preview: '#334155' }
-];
-
-const CEILING_STYLES = [
-  { id: 'tray', name: 'Simple Tray Ceiling', icon: '◻️' },
-  { id: 'perimeter_drop', name: 'Perimeter Drop Soffit', icon: '🔲' },
-  { id: 'stepped', name: 'Two-Tier Stepped Luxury', icon: '🪜' },
-  { id: 'flat', name: 'Flat Minimalist Soffit', icon: '▬' }
-];
+import {
+  fromCanonicalMeters,
+  toCanonicalMeters,
+  formatMeasurement,
+  formatArea
+} from '../utils/units';
+import { getRoomBounds } from '../geometry/roomLayoutSolver';
+import { setDraggingRoomTemplate } from '../utils/dragState';
 
 export default function LeftSidebar({
   project,
   onUpdateProject,
-  currentUnit,
-  catalog = [],
-  onAddFurnitureToScene,
-  selectedWall,
-  onSelectWall,
-  onLoadSampleDesign,
-  onAppendSampleRoom,
+  currentUnit = 'ft',
+  roomCatalog = [],
+  selectedRoomId,
+  onSelectRoom,
+  onAddRoomAdjacent,
+  onDeleteRoom,
+  onToggleDoorOpen,
+  onOpenFloorPlan,
+  onResetToDefault1BHK,
   onExportProjectJSON,
   onImportProjectJSON
 }) {
-  const [activeNavTab, setActiveNavTab] = useState('rooms'); // 'rooms' | 'catalog' | 'walls' | 'ceiling' | 'samples' | 'settings'
-  const [selectedRoomId, setSelectedRoomId] = useState(project?.rooms?.[0]?.id || null);
+  const [activeSection, setActiveSection] = useState('rooms'); // 'rooms' | 'add' | 'exterior' | 'project'
 
-  // Catalog search & filter
-  const [catalogSearch, setCatalogSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('living');
-
-  // Currently inspected room
-  const activeRoom = project?.rooms?.find((r) => r.id === selectedRoomId) || project?.rooms?.[0] || null;
-
-  // -------------------------------------------------------------------------
-  // ROOM CRUD ACTIONS
-  // -------------------------------------------------------------------------
-  const handleAddRoom = () => {
-    const newId = 'room_' + Date.now();
-    const count = (project?.rooms?.length || 0) + 1;
-    const newRoom = {
-      id: newId,
-      name: `Room ${count}`,
-      type: 'living',
-      width: 5.0, // 5m
-      length: 4.0, // 4m
-      wallHeight: 3.0, // 3m
-      wallThickness: 0.15, // 150mm
-      position: { x: count * 3, z: 0 },
-      rotation: 0,
-      flooring: 'hardwood',
-      doors: [{ id: 'd_' + Date.now(), wall: 'south', width: 0.9, height: 2.1, position: 0, open: true }],
-      windows: [{ id: 'w_' + Date.now(), wall: 'north', width: 1.5, height: 1.2, sillHeight: 0.9, position: 0 }],
-      wallFinishes: {
-        north: { color: '#f8fafc', material: 'matte' },
-        south: { color: '#f8fafc', material: 'matte' },
-        east: { color: '#f8fafc', material: 'matte' },
-        west: { color: '#f8fafc', material: 'matte' }
-      },
-      falseCeiling: {
-        enabled: true,
-        style: 'tray',
-        dropHeight: 0.25,
-        color: '#ffffff',
-        material: 'gypsum',
-        coveLights: true,
-        coveLightColor: '#ffedd5',
-        recessedSpots: true,
-        spotCount: 4,
-        centralFixture: true
-      }
-    };
-
-    onUpdateProject((prev) => ({
-      ...prev,
-      rooms: [...(prev.rooms || []), newRoom]
-    }));
-    setSelectedRoomId(newId);
-  };
-
-  const handleDuplicateRoom = (roomId) => {
-    const source = project?.rooms?.find((r) => r.id === roomId);
-    if (!source) return;
-    const newId = 'room_' + Date.now();
-    const duplicated = {
-      ...JSON.parse(JSON.stringify(source)),
-      id: newId,
-      name: `${source.name} (Copy)`,
-      position: {
-        x: (source.position?.x || 0) + source.width + 1.0,
-        z: source.position?.z || 0
-      }
-    };
-    onUpdateProject((prev) => ({
-      ...prev,
-      rooms: [...(prev.rooms || []), duplicated]
-    }));
-    setSelectedRoomId(newId);
-  };
-
-  const handleDeleteRoom = (roomId) => {
-    if ((project?.rooms?.length || 0) <= 1) {
-      alert('A home design must have at least one room.');
-      return;
-    }
-    onUpdateProject((prev) => {
-      const filtered = prev.rooms.filter((r) => r.id !== roomId);
-      return { ...prev, rooms: filtered };
-    });
-    const remaining = project.rooms.filter((r) => r.id !== roomId);
-    if (remaining.length > 0) setSelectedRoomId(remaining[0].id);
-  };
+  const rooms = project?.rooms || [];
+  const activeRoom = rooms.find((r) => r.id === selectedRoomId) || rooms[0] || null;
+  const totalAreaM2 = rooms.reduce((acc, r) => acc + (r.width || 0) * (r.length || 0), 0);
 
   const handleUpdateActiveRoom = (patch) => {
     if (!activeRoom) return;
@@ -140,25 +37,60 @@ export default function LeftSidebar({
     }));
   };
 
-  // Dimension changes with unit conversion
   const handleDimensionChange = (field, displayVal) => {
-    const canonicalVal = toCanonicalMeters(displayVal, currentUnit);
-    handleUpdateActiveRoom({ [field]: canonicalVal });
+    const val = Math.max(1.2, toCanonicalMeters(displayVal, currentUnit));
+    handleUpdateActiveRoom({ [field]: val });
   };
 
-  // Door & Window helpers
+  const handleDuplicateRoom = (roomId) => {
+    const source = rooms.find((r) => r.id === roomId);
+    if (!source) return;
+    onAddRoomAdjacent?.({
+      id: source.type,
+      name: `${source.name} Copy`,
+      defaultWidth: source.width,
+      defaultLength: source.length,
+      defaultHeight: source.wallHeight,
+      defaultFlooring: source.flooring,
+      defaultCeilingStyle: source.falseCeiling?.style || 'tray'
+    });
+  };
+
+  const handleDeleteRoom = (roomId) => {
+    if (onDeleteRoom) {
+      onDeleteRoom(roomId);
+      return;
+    }
+    if (rooms.length <= 1) {
+      alert('A residence must have at least one room.');
+      return;
+    }
+    onUpdateProject((prev) => ({
+      ...prev,
+      rooms: prev.rooms.filter((r) => r.id !== roomId),
+      stagedFurniture: (prev.stagedFurniture || []).filter((f) => f.roomId !== roomId)
+    }));
+    const remaining = rooms.filter((r) => r.id !== roomId);
+    if (remaining[0]) onSelectRoom?.(remaining[0].id);
+  };
+
+  // Doors & Windows CRUD on active room
   const handleAddDoor = () => {
     if (!activeRoom) return;
     const newDoor = {
       id: 'door_' + Date.now(),
       wall: 'south',
-      width: 0.9,
-      height: 2.1,
+      width: 1.0,
+      height: 2.2,
       position: 0,
       open: true
     };
+    handleUpdateActiveRoom({ doors: [...(activeRoom.doors || []), newDoor] });
+  };
+
+  const handleUpdateDoor = (doorId, patch) => {
     handleUpdateActiveRoom({
-      doors: [...(activeRoom.doors || []), newDoor]
+      doors: (activeRoom.doors || []).map((d) => (d.id === doorId ? { ...d, ...patch } : d))
     });
   };
 
@@ -168,24 +100,22 @@ export default function LeftSidebar({
     });
   };
 
-  const handleUpdateDoor = (doorId, patch) => {
-    handleUpdateActiveRoom({
-      doors: (activeRoom.doors || []).map((d) => (d.id === doorId ? { ...d, ...patch } : d))
-    });
-  };
-
   const handleAddWindow = () => {
     if (!activeRoom) return;
     const newWin = {
       id: 'win_' + Date.now(),
       wall: 'north',
-      width: 1.5,
-      height: 1.2,
-      sillHeight: 0.9,
+      width: 1.6,
+      height: 1.3,
+      sillHeight: 0.85,
       position: 0
     };
+    handleUpdateActiveRoom({ windows: [...(activeRoom.windows || []), newWin] });
+  };
+
+  const handleUpdateWindow = (winId, patch) => {
     handleUpdateActiveRoom({
-      windows: [...(activeRoom.windows || []), newWin]
+      windows: (activeRoom.windows || []).map((w) => (w.id === winId ? { ...w, ...patch } : w))
     });
   };
 
@@ -195,187 +125,168 @@ export default function LeftSidebar({
     });
   };
 
-  const handleUpdateWindow = (winId, patch) => {
-    handleUpdateActiveRoom({
-      windows: (activeRoom.windows || []).map((w) => (w.id === winId ? { ...w, ...patch } : w))
-    });
+  const handleUpdateExterior = (patch) => {
+    onUpdateProject((prev) => ({
+      ...prev,
+      exterior: { ...(prev.exterior || {}), ...patch }
+    }));
   };
 
-  // -------------------------------------------------------------------------
-  // WALL FINISHES
-  // -------------------------------------------------------------------------
-  const currentWallTarget = selectedWall?.roomId === activeRoom?.id
-    ? selectedWall.wallSide
-    : 'north';
+  const ext = project?.exterior || {};
 
-  const currentWallFinish = activeRoom?.wallFinishes?.[currentWallTarget] || {
-    color: '#f8fafc',
-    material: 'matte'
+  // Mini SVG floor plan bounds
+  const renderMiniFloorPlan = () => {
+    if (rooms.length === 0) return null;
+    const bounds = rooms.map(getRoomBounds);
+    const minX = Math.min(...bounds.map((b) => b.minX));
+    const maxX = Math.max(...bounds.map((b) => b.maxX));
+    const minZ = Math.min(...bounds.map((b) => b.minZ));
+    const maxZ = Math.max(...bounds.map((b) => b.maxZ));
+    const spanX = Math.max(4, maxX - minX);
+    const spanZ = Math.max(4, maxZ - minZ);
+    const pad = 12;
+    const svgW = 280;
+    const svgH = 136;
+    const scale = Math.min((svgW - pad * 2) / spanX, (svgH - pad * 2) / spanZ);
+    const offX = (svgW - spanX * scale) / 2 - minX * scale;
+    const offZ = (svgH - spanZ * scale) / 2 - minZ * scale;
+
+    return (
+      <div className="mini-floorplan-card">
+        <div className="mini-fp-header">
+          <span>Interactive Floor Plan</span>
+          <button type="button" className="btn-link-sm" onClick={onOpenFloorPlan}>
+            Open Editor →
+          </button>
+        </div>
+        <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} className="mini-fp-svg">
+          {rooms.map((r, i) => {
+            const b = bounds[i];
+            const isSel = r.id === activeRoom?.id;
+            return (
+              <g key={r.id} style={{ cursor: 'pointer' }} onClick={() => onSelectRoom?.(r.id)}>
+                <rect
+                  x={b.minX * scale + offX}
+                  y={b.minZ * scale + offZ}
+                  width={b.W * scale}
+                  height={b.L * scale}
+                  fill={isSel ? 'rgba(74, 110, 138, 0.18)' : '#ffffff'}
+                  stroke={isSel ? '#4a6e8a' : '#3a3f47'}
+                  strokeWidth={isSel ? 2.2 : 1.5}
+                />
+                <text
+                  x={b.cx * scale + offX}
+                  y={b.cz * scale + offZ + 3}
+                  textAnchor="middle"
+                  fontSize="8.5"
+                  fontWeight="600"
+                  fill="#23272e"
+                >
+                  {r.name}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
   };
-
-  const handleSetWallFinish = (scope, patch) => {
-    if (!activeRoom) return;
-    if (scope === 'single') {
-      const updatedFinishes = {
-        ...(activeRoom.wallFinishes || {}),
-        [currentWallTarget]: { ...currentWallFinish, ...patch }
-      };
-      handleUpdateActiveRoom({ wallFinishes: updatedFinishes });
-    } else if (scope === 'room') {
-      const merged = { ...currentWallFinish, ...patch };
-      const updatedFinishes = {
-        north: merged,
-        south: merged,
-        east: merged,
-        west: merged
-      };
-      handleUpdateActiveRoom({ wallFinishes: updatedFinishes });
-    } else if (scope === 'home') {
-      const merged = { ...currentWallFinish, ...patch };
-      onUpdateProject((prev) => ({
-        ...prev,
-        rooms: prev.rooms.map((r) => ({
-          ...r,
-          wallFinishes: { north: merged, south: merged, east: merged, west: merged }
-        }))
-      }));
-    }
-  };
-
-  // -------------------------------------------------------------------------
-  // FALSE CEILING
-  // -------------------------------------------------------------------------
-  const ceilingConfig = activeRoom?.falseCeiling || {
-    enabled: true,
-    style: 'tray',
-    dropHeight: 0.25,
-    color: '#ffffff',
-    coveLights: true,
-    recessedSpots: true,
-    spotCount: 4,
-    centralFixture: true
-  };
-
-  const handleUpdateCeiling = (patch) => {
-    handleUpdateActiveRoom({
-      falseCeiling: { ...ceilingConfig, ...patch }
-    });
-  };
-
-  // -------------------------------------------------------------------------
-  // CATALOG FILTERING
-  // -------------------------------------------------------------------------
-  const filteredCatalog = catalog.filter((item) => {
-    if (item.enabled === false) return false;
-    if (catalogSearch.trim()) {
-      const q = catalogSearch.toLowerCase().trim();
-      return (
-        item.name.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        item.sku.toLowerCase().includes(q)
-      );
-    }
-    return item.category === selectedCategory;
-  });
 
   return (
-    <div className="sidebar-container">
-      {/* Sidebar Navigation Tabs */}
-      <nav className="sidebar-nav-tabs">
-        <button
-          className={`sidebar-tab-btn ${activeNavTab === 'rooms' ? 'active' : ''}`}
-          onClick={() => setActiveNavTab('rooms')}
-          title="Build Home & Manage Rooms"
-        >
-          <span className="tab-icon">🏠</span>
-          <span className="tab-label">Home & Rooms</span>
-        </button>
-        <button
-          className={`sidebar-tab-btn ${activeNavTab === 'catalog' ? 'active' : ''}`}
-          onClick={() => setActiveNavTab('catalog')}
-          title="Furniture Catalogue & Staging"
-        >
-          <span className="tab-icon">🛋️</span>
-          <span className="tab-label">Catalogue</span>
-        </button>
-        <button
-          className={`sidebar-tab-btn ${activeNavTab === 'walls' ? 'active' : ''}`}
-          onClick={() => setActiveNavTab('walls')}
-          title="Customise Wall Colours & Materials"
-        >
-          <span className="tab-icon">🎨</span>
-          <span className="tab-label">Walls & Finishes</span>
-        </button>
-        <button
-          className={`sidebar-tab-btn ${activeNavTab === 'ceiling' ? 'active' : ''}`}
-          onClick={() => setActiveNavTab('ceiling')}
-          title="False Ceiling System & Lighting"
-        >
-          <span className="tab-icon">✨</span>
-          <span className="tab-label">False Ceiling</span>
-        </button>
-        <button
-          className={`sidebar-tab-btn ${activeNavTab === 'samples' ? 'active' : ''}`}
-          onClick={() => setActiveNavTab('samples')}
-          title="Explore Ready-Made Room Samples"
-        >
-          <span className="tab-icon">📚</span>
-          <span className="tab-label">Samples</span>
-        </button>
-        <button
-          className={`sidebar-tab-btn ${activeNavTab === 'settings' ? 'active' : ''}`}
-          onClick={() => setActiveNavTab('settings')}
-          title="Project Persistence & Export"
-        >
-          <span className="tab-icon">⚙️</span>
-          <span className="tab-label">Project</span>
-        </button>
+    <div className="sidebar-container left-structure-panel">
+      {/* Home Overview Card */}
+      <div className="home-overview-banner">
+        <div className="overview-top-row">
+          <div>
+            <h3 className="overview-title">Home Structure</h3>
+            <p className="overview-meta">
+              {rooms.length} Connected Rooms · {formatArea(totalAreaM2)}
+            </p>
+          </div>
+          <span className="bhk-badge">
+            {rooms.filter((r) => r.type === 'bedroom').length || 1}BHK+
+          </span>
+        </div>
+        {renderMiniFloorPlan()}
+      </div>
+
+      {/* Left Panel Section Tabs */}
+      <nav className="left-section-tabs">
+        {[
+          { id: 'rooms', label: 'Rooms', icon: '🏠' },
+          { id: 'add', label: 'Add Room', icon: '➕' },
+          { id: 'exterior', label: 'Exterior', icon: '🏡' },
+          { id: 'project', label: 'File', icon: '📁' }
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`left-sec-btn ${activeSection === t.id ? 'active' : ''}`}
+            onClick={() => setActiveSection(t.id)}
+          >
+            <span>{t.icon}</span>
+            <span>{t.label}</span>
+          </button>
+        ))}
       </nav>
 
-      {/* Tab Content Panes */}
       <div className="sidebar-scrollable-content">
-        {/* ===================================================================
-            TAB 1: BUILD HOME & ROOMS
-        =================================================================== */}
-        {activeNavTab === 'rooms' && (
+        {/* -----------------------------------------------------------------
+            SECTION 1: ROOM LIST & DIMENSIONS / DOORS / WINDOWS
+        ----------------------------------------------------------------- */}
+        {activeSection === 'rooms' && (
           <div className="tab-pane-section">
-            {/* Header with Room Selector & Add Button */}
             <div className="pane-section-header">
               <div>
-                <h3 className="section-title">Home Layout Architect</h3>
-                <p className="section-subtitle">
-                  {project?.rooms?.length || 0} Room(s) · Total Area:{' '}
-                  {project?.rooms
-                    ?.reduce((acc, r) => acc + (r.width * r.length), 0)
-                    .toFixed(1)}{' '}
-                  m²
-                </p>
+                <h4 className="section-title">Rooms ({rooms.length})</h4>
+                <p className="section-subtitle">Select a room to edit geometry or style</p>
               </div>
-              <button type="button" className="btn-add-primary" onClick={handleAddRoom}>
-                <span>+ Add Room</span>
+              <button
+                type="button"
+                className="btn-add-primary"
+                onClick={() => setActiveSection('add')}
+              >
+                + Add Room
               </button>
             </div>
 
-            {/* Room Tabs Pills */}
             <div className="room-chips-row">
-              {project?.rooms?.map((r) => (
-                <button
+              {rooms.map((r) => (
+                <div
                   key={r.id}
-                  type="button"
                   className={`room-chip ${r.id === activeRoom?.id ? 'active' : ''}`}
-                  onClick={() => setSelectedRoomId(r.id)}
+                  onClick={() => onSelectRoom?.(r.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') onSelectRoom?.(r.id);
+                  }}
                 >
-                  <span className="room-chip-name">{r.name}</span>
+                  <div className="room-chip-head">
+                    <span className="room-chip-name">{r.name}</span>
+                    {rooms.length > 1 && (
+                      <button
+                        type="button"
+                        className="room-chip-del-btn"
+                        title={`Delete ${r.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteRoom(r.id);
+                        }}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
                   <span className="room-chip-dim">
                     {formatMeasurement(r.width, currentUnit)} × {formatMeasurement(r.length, currentUnit)}
                   </span>
-                </button>
+                </div>
               ))}
             </div>
 
             {activeRoom && (
               <div className="room-editor-card">
-                {/* Room Name & Type */}
                 <div className="form-row">
                   <div className="form-group flex-2">
                     <label className="form-label">Room Name</label>
@@ -393,7 +304,7 @@ export default function LeftSidebar({
                       value={activeRoom.type}
                       onChange={(e) => handleUpdateActiveRoom({ type: e.target.value })}
                     >
-                      {ROOM_TYPES.map((t) => (
+                      {roomCatalog.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.icon} {t.name}
                         </option>
@@ -402,19 +313,8 @@ export default function LeftSidebar({
                   </div>
                 </div>
 
-                {/* Primary Physical Dimensions */}
+                {/* Dimensions */}
                 <div className="dimensions-grid-box">
-                  <div className="dim-input-col">
-                    <label className="dim-label">Length ({currentUnit})</label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="1"
-                      className="dim-input"
-                      value={fromCanonicalMeters(activeRoom.length, currentUnit)}
-                      onChange={(e) => handleDimensionChange('length', e.target.value)}
-                    />
-                  </div>
                   <div className="dim-input-col">
                     <label className="dim-label">Width ({currentUnit})</label>
                     <input
@@ -427,22 +327,33 @@ export default function LeftSidebar({
                     />
                   </div>
                   <div className="dim-input-col">
+                    <label className="dim-label">Length ({currentUnit})</label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="1"
+                      className="dim-input"
+                      value={fromCanonicalMeters(activeRoom.length, currentUnit)}
+                      onChange={(e) => handleDimensionChange('length', e.target.value)}
+                    />
+                  </div>
+                  <div className="dim-input-col">
                     <label className="dim-label">Height ({currentUnit})</label>
                     <input
                       type="number"
                       step="any"
-                      min="1.5"
+                      min="2"
                       className="dim-input"
                       value={fromCanonicalMeters(activeRoom.wallHeight, currentUnit)}
                       onChange={(e) => handleDimensionChange('wallHeight', e.target.value)}
                     />
                   </div>
                   <div className="dim-input-col">
-                    <label className="dim-label">Wall Thickness ({currentUnit})</label>
+                    <label className="dim-label">Wall ({currentUnit})</label>
                     <input
                       type="number"
                       step="any"
-                      min="0.05"
+                      min="0.08"
                       className="dim-input"
                       value={fromCanonicalMeters(activeRoom.wallThickness, currentUnit)}
                       onChange={(e) => handleDimensionChange('wallThickness', e.target.value)}
@@ -450,9 +361,9 @@ export default function LeftSidebar({
                   </div>
                 </div>
 
-                {/* Room Arrangement: Position & Rotation */}
+                {/* Positioning */}
                 <div className="arrangement-box">
-                  <h4 className="sub-box-title">Multi-Room Positioning</h4>
+                  <h4 className="sub-box-title">Floor Plan Position &amp; Orientation</h4>
                   <div className="form-row">
                     <div className="form-group flex-1">
                       <label className="form-label">Pos X ({currentUnit})</label>
@@ -461,12 +372,14 @@ export default function LeftSidebar({
                         step="any"
                         className="form-input"
                         value={fromCanonicalMeters(activeRoom.position?.x || 0, currentUnit)}
-                        onChange={(e) => {
-                          const canonicalX = toCanonicalMeters(e.target.value, currentUnit);
+                        onChange={(e) =>
                           handleUpdateActiveRoom({
-                            position: { ...(activeRoom.position || {}), x: canonicalX }
-                          });
-                        }}
+                            position: {
+                              ...(activeRoom.position || {}),
+                              x: toCanonicalMeters(e.target.value, currentUnit)
+                            }
+                          })
+                        }
                       />
                     </div>
                     <div className="form-group flex-1">
@@ -476,12 +389,14 @@ export default function LeftSidebar({
                         step="any"
                         className="form-input"
                         value={fromCanonicalMeters(activeRoom.position?.z || 0, currentUnit)}
-                        onChange={(e) => {
-                          const canonicalZ = toCanonicalMeters(e.target.value, currentUnit);
+                        onChange={(e) =>
                           handleUpdateActiveRoom({
-                            position: { ...(activeRoom.position || {}), z: canonicalZ }
-                          });
-                        }}
+                            position: {
+                              ...(activeRoom.position || {}),
+                              z: toCanonicalMeters(e.target.value, currentUnit)
+                            }
+                          })
+                        }
                       />
                     </div>
                     <div className="form-group flex-1">
@@ -500,47 +415,43 @@ export default function LeftSidebar({
                   </div>
                 </div>
 
-                {/* Flooring Selector */}
-                <div className="form-group">
-                  <label className="form-label">Flooring Style</label>
-                  <div className="flooring-options-grid">
-                    {FLOORING_OPTIONS.map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        className={`flooring-card ${activeRoom.flooring === f.id ? 'active' : ''}`}
-                        onClick={() => handleUpdateActiveRoom({ flooring: f.id })}
-                      >
-                        <span className="flooring-color-dot" style={{ backgroundColor: f.preview }} />
-                        <span className="flooring-name">{f.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Doors & Openings */}
+                {/* Doors & Connecting Doors */}
                 <div className="openings-section">
                   <div className="openings-header">
-                    <h4 className="sub-box-title">Doors ({activeRoom.doors?.length || 0})</h4>
+                    <h4 className="sub-box-title">Connecting &amp; Entry Doors ({activeRoom.doors?.length || 0})</h4>
                     <button type="button" className="btn-small-add" onClick={handleAddDoor}>
                       + Add Door
                     </button>
                   </div>
-                  {activeRoom.doors?.map((door, idx) => (
+                  {(activeRoom.doors || []).map((door, idx) => (
                     <div key={door.id || idx} className="opening-item-card">
                       <div className="form-row">
                         <div className="form-group flex-1">
-                          <label className="form-label">Wall Side</label>
+                          <label className="form-label">Wall</label>
                           <select
                             className="form-select"
                             value={door.wall}
                             onChange={(e) => handleUpdateDoor(door.id, { wall: e.target.value })}
                           >
-                            <option value="north">North (Back)</option>
-                            <option value="south">South (Front)</option>
-                            <option value="east">East (Right)</option>
-                            <option value="west">West (Left)</option>
+                            <option value="north">North</option>
+                            <option value="south">South</option>
+                            <option value="east">East</option>
+                            <option value="west">West</option>
                           </select>
+                        </div>
+                        <div className="form-group flex-1">
+                          <label className="form-label">Offset ({currentUnit})</label>
+                          <input
+                            type="number"
+                            step="any"
+                            className="form-input"
+                            value={fromCanonicalMeters(door.position || 0, currentUnit)}
+                            onChange={(e) =>
+                              handleUpdateDoor(door.id, {
+                                position: toCanonicalMeters(e.target.value, currentUnit)
+                              })
+                            }
+                          />
                         </div>
                         <div className="form-group flex-1">
                           <label className="form-label">Width ({currentUnit})</label>
@@ -556,20 +467,14 @@ export default function LeftSidebar({
                             }
                           />
                         </div>
-                        <div className="form-group flex-1">
-                          <label className="form-label">Height ({currentUnit})</label>
-                          <input
-                            type="number"
-                            step="any"
-                            className="form-input"
-                            value={fromCanonicalMeters(door.height, currentUnit)}
-                            onChange={(e) =>
-                              handleUpdateDoor(door.id, {
-                                height: toCanonicalMeters(e.target.value, currentUnit)
-                              })
-                            }
-                          />
-                        </div>
+                        <button
+                          type="button"
+                          className={`btn-door-state ${door.open !== false ? 'open' : 'closed'}`}
+                          onClick={() => onToggleDoorOpen?.(activeRoom.id, door.id)}
+                          title="Toggle Open / Closed (Closed doors block walkthrough)"
+                        >
+                          {door.open !== false ? 'Open' : 'Closed'}
+                        </button>
                         <button
                           type="button"
                           className="btn-item-delete"
@@ -591,20 +496,20 @@ export default function LeftSidebar({
                       + Add Window
                     </button>
                   </div>
-                  {activeRoom.windows?.map((win, idx) => (
+                  {(activeRoom.windows || []).map((win, idx) => (
                     <div key={win.id || idx} className="opening-item-card">
                       <div className="form-row">
                         <div className="form-group flex-1">
-                          <label className="form-label">Wall Side</label>
+                          <label className="form-label">Wall</label>
                           <select
                             className="form-select"
                             value={win.wall}
                             onChange={(e) => handleUpdateWindow(win.id, { wall: e.target.value })}
                           >
-                            <option value="north">North (Back)</option>
-                            <option value="south">South (Front)</option>
-                            <option value="east">East (Right)</option>
-                            <option value="west">West (Left)</option>
+                            <option value="north">North</option>
+                            <option value="south">South</option>
+                            <option value="east">East</option>
+                            <option value="west">West</option>
                           </select>
                         </div>
                         <div className="form-group flex-1">
@@ -655,14 +560,14 @@ export default function LeftSidebar({
                     className="btn-secondary"
                     onClick={() => handleDuplicateRoom(activeRoom.id)}
                   >
-                    📋 Duplicate Room
+                    📋 Duplicate
                   </button>
                   <button
                     type="button"
                     className="btn-danger-outline"
                     onClick={() => handleDeleteRoom(activeRoom.id)}
                   >
-                    🗑️ Delete Room
+                    🗑️ Delete
                   </button>
                 </div>
               </div>
@@ -670,93 +575,58 @@ export default function LeftSidebar({
           </div>
         )}
 
-        {/* ===================================================================
-            TAB 2: FURNITURE CATALOGUE
-        =================================================================== */}
-        {activeNavTab === 'catalog' && (
+        {/* -----------------------------------------------------------------
+            SECTION 2: DRAG-AND-DROP ROOM CATALOGUE
+        ----------------------------------------------------------------- */}
+        {activeSection === 'add' && (
           <div className="tab-pane-section">
             <div className="pane-section-header">
               <div>
-                <h3 className="section-title">Furniture & Decor Catalogue</h3>
-                <p className="section-subtitle">Drag onto 3D floor or click "+ Add to Room"</p>
+                <h4 className="section-title">Room Catalogue</h4>
+                <p className="section-subtitle">
+                  Drag onto the Floor Plan / 3D Viewport, or click to auto-connect adjacent to {activeRoom?.name || 'home'}
+                </p>
               </div>
             </div>
 
-            {/* Search Input */}
-            <div className="search-wrap">
-              <span className="search-icon">🔍</span>
-              <input
-                type="text"
-                className="search-input"
-                placeholder="Search products by name or SKU..."
-                value={catalogSearch}
-                onChange={(e) => setCatalogSearch(e.target.value)}
-              />
-              {catalogSearch && (
-                <button className="search-clear" onClick={() => setCatalogSearch('')}>
-                  ✕
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              className="btn-open-fp-banner"
+              onClick={onOpenFloorPlan}
+            >
+              📐 Switch to Floor Plan View for Precision Drag &amp; Drop
+            </button>
 
-            {/* Category Filter Pills */}
-            {!catalogSearch && (
-              <div className="category-pills-wrap">
-                {FURNITURE_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    className={`cat-pill ${selectedCategory === cat.id ? 'active' : ''}`}
-                    onClick={() => setSelectedCategory(cat.id)}
-                  >
-                    <span>{cat.icon}</span>
-                    <span>{cat.name}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Catalog Grid */}
-            <div className="catalog-items-grid">
-              {filteredCatalog.map((item) => (
+            <div className="room-catalogue-grid">
+              {roomCatalog.map((tpl) => (
                 <div
-                  key={item.id}
-                  className="catalog-product-card"
+                  key={tpl.id}
+                  className="room-catalog-card"
                   draggable
                   onDragStart={(e) => {
-                    e.dataTransfer.setData('text/plain', item.id);
-                    e.dataTransfer.setData(
-                      'application/json',
-                      JSON.stringify({ productId: item.id, name: item.name })
-                    );
+                    setDraggingRoomTemplate(tpl);
+                    e.dataTransfer.setData('application/room-template', JSON.stringify(tpl));
                     e.dataTransfer.effectAllowed = 'copy';
                   }}
+                  onDragEnd={() => {
+                    setDraggingRoomTemplate(null);
+                  }}
                 >
-                  <div className="product-card-top">
-                    <span className="product-category-icon">
-                      {FURNITURE_CATEGORIES.find((c) => c.id === item.category)?.icon || '🪑'}
-                    </span>
-                    <span className="product-sku">{item.sku}</span>
+                  <div className="room-cat-top">
+                    <span className="room-cat-icon">{tpl.icon}</span>
+                    <span className="room-cat-badge">{tpl.category}</span>
                   </div>
-
-                  <h4 className="product-name">{item.name}</h4>
-                  <p className="product-dim">{item.dim}</p>
-
-                  <div className="product-price-row">
-                    <span className="product-price">{formatINR(item.price)}</span>
-                    <span className="product-unit">/{item.unit || 'piece'}</span>
-                  </div>
-
+                  <h5 className="room-cat-name">{tpl.name}</h5>
+                  <p className="room-cat-dim">
+                    {formatMeasurement(tpl.defaultWidth, currentUnit)} ×{' '}
+                    {formatMeasurement(tpl.defaultLength, currentUnit)}
+                  </p>
                   <button
                     type="button"
                     className="btn-add-to-room"
-                    onClick={() => {
-                      if (onAddFurnitureToScene) {
-                        onAddFurnitureToScene(item.id);
-                      }
-                    }}
+                    onClick={() => onAddRoomAdjacent?.(tpl)}
                   >
-                    + Add to Room
+                    + Add &amp; Connect
                   </button>
                 </div>
               ))}
@@ -764,386 +634,141 @@ export default function LeftSidebar({
           </div>
         )}
 
-        {/* ===================================================================
-            TAB 3: WALLS & FINISHES
-        =================================================================== */}
-        {activeNavTab === 'walls' && (
+        {/* -----------------------------------------------------------------
+            SECTION 3: EXTERIOR ARCHITECTURE SETTINGS
+        ----------------------------------------------------------------- */}
+        {activeSection === 'exterior' && (
           <div className="tab-pane-section">
             <div className="pane-section-header">
               <div>
-                <h3 className="section-title">Individual Wall Customisation</h3>
-                <p className="section-subtitle">
-                  Click any wall in the 3D scene to select and colour independently
-                </p>
+                <h4 className="section-title">Exterior Architecture</h4>
+                <p className="section-subtitle">Modern Indian residential elevation, roof &amp; parking</p>
               </div>
             </div>
 
-            {/* Target Wall Indicator */}
-            <div className="selected-wall-badge-card">
-              <span className="wall-badge-icon">🧱</span>
-              <div>
-                <div className="wall-badge-title">
-                  {activeRoom?.name} · {currentWallTarget.toUpperCase()} WALL
-                </div>
-                <div className="wall-badge-sub">
-                  {selectedWall ? 'Selected via 3D click picking' : 'Defaulting to North Wall'}
-                </div>
-              </div>
-            </div>
-
-            {/* Wall Selector for Active Room */}
-            <div className="form-group">
-              <label className="form-label">Choose Wall in {activeRoom?.name}</label>
-              <div className="wall-sides-btn-group">
-                {['north', 'south', 'east', 'west'].map((side) => (
-                  <button
-                    key={side}
-                    type="button"
-                    className={`wall-side-btn ${currentWallTarget === side ? 'active' : ''}`}
-                    onClick={() => {
-                      if (onSelectWall && activeRoom) {
-                        onSelectWall({
-                          roomId: activeRoom.id,
-                          wallSide: side,
-                          roomName: activeRoom.name
-                        });
-                      }
-                    }}
-                  >
-                    {side.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Color Swatch & HEX Input */}
-            <div className="color-picker-box">
-              <label className="form-label">Wall Colour</label>
-              <div className="color-input-row">
-                <input
-                  type="color"
-                  className="color-input-native"
-                  value={currentWallFinish.color || '#f8fafc'}
-                  onChange={(e) => handleSetWallFinish('single', { color: e.target.value })}
-                />
-                <input
-                  type="text"
-                  className="form-input color-hex-text"
-                  value={currentWallFinish.color || '#f8fafc'}
-                  onChange={(e) => handleSetWallFinish('single', { color: e.target.value })}
-                />
-              </div>
-            </div>
-
-            {/* Curated Designer Palette */}
-            <div className="form-group">
-              <label className="form-label">Designer Architectural Palette</label>
-              <div className="palette-grid">
-                {DESIGNER_WALL_PALETTE.map((shade) => (
-                  <button
-                    key={shade.name}
-                    type="button"
-                    className={`palette-swatch-btn ${currentWallFinish.color === shade.hex ? 'active' : ''}`}
-                    style={{ backgroundColor: shade.hex }}
-                    onClick={() => handleSetWallFinish('single', { color: shade.hex })}
-                    title={`${shade.name} (${shade.hex})`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Material Presets */}
-            <div className="form-group">
-              <label className="form-label">Material Texture Preset</label>
-              <div className="material-presets-list">
-                {Object.values(WALL_MATERIAL_PRESETS).map((mat) => (
-                  <button
-                    key={mat.id}
-                    type="button"
-                    className={`material-preset-chip ${currentWallFinish.material === mat.id ? 'active' : ''}`}
-                    onClick={() => handleSetWallFinish('single', { material: mat.id })}
-                  >
-                    {mat.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Application Scope Actions */}
-            <div className="wall-scope-actions">
-              <button
-                type="button"
-                className="btn-scope apply-room"
-                onClick={() => handleSetWallFinish('room', {})}
-              >
-                Apply to All Walls in {activeRoom?.name}
-              </button>
-              <button
-                type="button"
-                className="btn-scope apply-home"
-                onClick={() => handleSetWallFinish('home', {})}
-              >
-                Apply to All Walls Across Entire Home
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => handleSetWallFinish('single', { color: '#f8fafc', material: 'matte' })}
-              >
-                Reset Wall to Default White
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB 4: FALSE CEILING
-        =================================================================== */}
-        {activeNavTab === 'ceiling' && (
-          <div className="tab-pane-section">
-            <div className="pane-section-header">
-              <div>
-                <h3 className="section-title">Architectural False Ceiling</h3>
-                <p className="section-subtitle">
-                  Configure 3D soffits, cove lighting, and downlights for {activeRoom?.name}
-                </p>
-              </div>
-            </div>
-
-            {/* Enable / Disable False Ceiling Toggle */}
-            <div className="toggle-banner-card">
-              <div className="toggle-banner-text">
-                <span className="toggle-title">Enable False Ceiling in {activeRoom?.name}</span>
-                <span className="toggle-sub">Constructs physical 3D soffits & ambient fixtures</span>
-              </div>
-              <label className="toggle-switch switch">
-                <input
-                  type="checkbox"
-                  checked={ceilingConfig.enabled !== false}
-                  onChange={(e) => handleUpdateCeiling({ enabled: e.target.checked })}
-                />
-                <span className="slider round"></span>
-              </label>
-            </div>
-
-            {ceilingConfig.enabled !== false && (
-              <div className="ceiling-controls-wrapper">
-                {/* Ceiling Style */}
-                <div className="form-group">
-                  <label className="form-label">Ceiling Style</label>
-                  <div className="ceiling-styles-grid">
-                    {CEILING_STYLES.map((st) => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        className={`ceiling-style-card ${ceilingConfig.style === st.id ? 'active' : ''}`}
-                        onClick={() => handleUpdateCeiling({ style: st.id })}
-                      >
-                        <span className="style-icon">{st.icon}</span>
-                        <span className="style-name">{st.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Drop Height */}
-                <div className="form-group">
-                  <div className="label-with-val">
-                    <label className="form-label">Drop Height</label>
-                    <span className="val-badge">{formatMeasurement(ceilingConfig.dropHeight || 0.25, currentUnit)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0.1"
-                    max="0.5"
-                    step="0.05"
-                    className="form-range"
-                    value={ceilingConfig.dropHeight || 0.25}
-                    onChange={(e) => handleUpdateCeiling({ dropHeight: Number(e.target.value) })}
-                  />
-                </div>
-
-                {/* Ceiling Color */}
-                <div className="form-group">
-                  <label className="form-label">Ceiling Finish Colour</label>
-                  <div className="color-input-row">
-                    <input
-                      type="color"
-                      className="color-input-native"
-                      value={ceilingConfig.color || '#ffffff'}
-                      onChange={(e) => handleUpdateCeiling({ color: e.target.value })}
-                    />
-                    <input
-                      type="text"
-                      className="form-input color-hex-text"
-                      value={ceilingConfig.color || '#ffffff'}
-                      onChange={(e) => handleUpdateCeiling({ color: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                {/* Recessed Downlight Spots */}
-                <div className="lighting-toggle-row">
-                  <div className="toggle-banner-text">
-                    <span className="toggle-title">Recessed LED Downlights</span>
-                    <span className="toggle-sub">Flush ceiling spot luminaires</span>
-                  </div>
-                  <label className="toggle-switch switch">
-                    <input
-                      type="checkbox"
-                      checked={ceilingConfig.recessedSpots !== false}
-                      onChange={(e) => handleUpdateCeiling({ recessedSpots: e.target.checked })}
-                    />
-                    <span className="slider round"></span>
-                  </label>
-                </div>
-
-                {ceilingConfig.recessedSpots !== false && (
-                  <div className="form-group">
-                    <label className="form-label">Downlight Spot Count</label>
-                    <div className="spot-count-options">
-                      {[4, 6, 8].map((count) => (
-                        <button
-                          key={count}
-                          type="button"
-                          className={`spot-btn ${(ceilingConfig.spotCount || 4) === count ? 'active' : ''}`}
-                          onClick={() => handleUpdateCeiling({ spotCount: count })}
-                        >
-                          {count} Spots
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* LED Cove Lighting */}
-                <div className="lighting-toggle-row">
-                  <div className="toggle-banner-text">
-                    <span className="toggle-title">Perimeter Cove Lighting</span>
-                    <span className="toggle-sub">Hidden warm architectural glow</span>
-                  </div>
-                  <label className="toggle-switch switch">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(ceilingConfig.coveLights)}
-                      onChange={(e) => handleUpdateCeiling({ coveLights: e.target.checked })}
-                    />
-                    <span className="slider round"></span>
-                  </label>
-                </div>
-
-                {/* Central Decorative Luminaire */}
-                <div className="lighting-toggle-row">
-                  <div className="toggle-banner-text">
-                    <span className="toggle-title">Central Fixture</span>
-                    <span className="toggle-sub">Ambient luminaire fixture</span>
-                  </div>
-                  <label className="toggle-switch switch">
-                    <input
-                      type="checkbox"
-                      checked={ceilingConfig.centralFixture !== false}
-                      onChange={(e) => handleUpdateCeiling({ centralFixture: e.target.checked })}
-                    />
-                    <span className="slider round"></span>
-                  </label>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB 5: READY-MADE DESIGN SAMPLES
-        =================================================================== */}
-        {activeNavTab === 'samples' && (
-          <div className="tab-pane-section">
-            <div className="pane-section-header">
-              <div>
-                <h3 className="section-title">Ready-Made Design Samples</h3>
-                <p className="section-subtitle">Load curated architectural layouts or append to your home</p>
-              </div>
-            </div>
-
-            <div className="samples-vertical-list">
-              {SAMPLE_DESIGNS.map((sample) => (
-                <div key={sample.id} className="sample-card-item">
-                  <div className="sample-card-header">
-                    <div>
-                      <span className="sample-badge">{sample.badge}</span>
-                      <h4 className="sample-name">{sample.name}</h4>
-                    </div>
-                    <span className="sample-est-cost">{formatINR(sample.estimatedCost)}</span>
-                  </div>
-
-                  <p className="sample-desc">{sample.description}</p>
-                  <div className="sample-meta-row">
-                    <span>📐 {sample.dimensionsSummary}</span>
-                    <span>🛋️ {sample.stagedFurniture?.length || 0} Items</span>
-                  </div>
-
-                  <div className="sample-card-actions">
+            <div className="room-editor-card">
+              <div className="form-group">
+                <label className="form-label">Exterior Facade Stucco Tint</label>
+                <div className="palette-grid">
+                  {[
+                    { name: 'Warm Ivory', hex: '#f3efe6' },
+                    { name: 'Sandstone Cream', hex: '#e8decb' },
+                    { name: 'Pure White', hex: '#f8fafc' },
+                    { name: 'Soft Greige', hex: '#ded9cf' },
+                    { name: 'Terracotta Sand', hex: '#d8b79e' },
+                    { name: 'Slate Stone', hex: '#cbd3dc' }
+                  ].map((c) => (
                     <button
+                      key={c.hex}
                       type="button"
-                      className="btn-primary"
-                      onClick={() => onLoadSampleDesign(sample)}
-                    >
-                      Load as Project
-                    </button>
-                    {sample.rooms?.length === 1 && (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => onAppendSampleRoom(sample)}
-                      >
-                        + Append Room
-                      </button>
-                    )}
-                  </div>
+                      className={`palette-swatch-btn ${ext.facadeColor === c.hex ? 'active' : ''}`}
+                      style={{ backgroundColor: c.hex }}
+                      title={c.name}
+                      onClick={() => handleUpdateExterior({ facadeColor: c.hex })}
+                    />
+                  ))}
                 </div>
-              ))}
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Roof &amp; Terrace Style</label>
+                <select
+                  className="form-select"
+                  value={ext.roofStyle || 'terrace_pergola'}
+                  onChange={(e) => handleUpdateExterior({ roofStyle: e.target.value })}
+                >
+                  <option value="terrace_pergola">Modern Terrace + Pergola</option>
+                  <option value="flat_parapet">Minimalist Flat Parapet Roof</option>
+                </select>
+              </div>
+
+              <div className="lighting-toggle-row">
+                <div className="toggle-banner-text">
+                  <span className="toggle-title">Dedicated Car Parking Bay</span>
+                  <span className="toggle-sub">Paved bay &amp; timber-steel carport canopy</span>
+                </div>
+                <label className="toggle-switch switch">
+                  <input
+                    type="checkbox"
+                    checked={ext.showParking !== false}
+                    onChange={(e) => handleUpdateExterior({ showParking: e.target.checked })}
+                  />
+                  <span className="slider round" />
+                </label>
+              </div>
+
+              {ext.showParking !== false && (
+                <div className="lighting-toggle-row">
+                  <div className="toggle-banner-text">
+                    <span className="toggle-title">Show Parked Sedan</span>
+                    <span className="toggle-sub">Architectural vehicle scale reference</span>
+                  </div>
+                  <label className="toggle-switch switch">
+                    <input
+                      type="checkbox"
+                      checked={ext.showCar !== false}
+                      onChange={(e) => handleUpdateExterior({ showCar: e.target.checked })}
+                    />
+                    <span className="slider round" />
+                  </label>
+                </div>
+              )}
+
+              <div className="form-group" style={{ marginTop: '0.5rem' }}>
+                <label className="form-label">Architectural Trim Colour</label>
+                <div className="color-input-row">
+                  <input
+                    type="color"
+                    className="color-input-native"
+                    value={ext.trimColor || '#3a3530'}
+                    onChange={(e) => handleUpdateExterior({ trimColor: e.target.value })}
+                  />
+                  <input
+                    type="text"
+                    className="form-input color-hex-text"
+                    value={ext.trimColor || '#3a3530'}
+                    onChange={(e) => handleUpdateExterior({ trimColor: e.target.value })}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}
 
-        {/* ===================================================================
-            TAB 6: PROJECT & SETTINGS
-        =================================================================== */}
-        {activeNavTab === 'settings' && (
+        {/* -----------------------------------------------------------------
+            SECTION 4: PROJECT DATA & RESET
+        ----------------------------------------------------------------- */}
+        {activeSection === 'project' && (
           <div className="tab-pane-section">
             <div className="pane-section-header">
               <div>
-                <h3 className="section-title">Project Management & Export</h3>
-                <p className="section-subtitle">Save, export to JSON, or restore design files</p>
+                <h4 className="section-title">Project &amp; Persistence</h4>
+                <p className="section-subtitle">Export JSON, import files, or restore default 1BHK</p>
               </div>
             </div>
 
             <div className="settings-card">
-              <h4 className="sub-box-title">Project Data</h4>
-              <div className="settings-stat-row">
-                <span className="stat-label">Version:</span>
-                <span className="stat-val">2.0 Parametric Studio</span>
-              </div>
               <div className="settings-stat-row">
                 <span className="stat-label">Total Rooms:</span>
-                <span className="stat-val">{project?.rooms?.length || 0}</span>
+                <span className="stat-val">{rooms.length}</span>
               </div>
               <div className="settings-stat-row">
-                <span className="stat-label">Staged Furniture:</span>
-                <span className="stat-val">{project?.stagedFurniture?.length || 0} items</span>
+                <span className="stat-label">Total Area:</span>
+                <span className="stat-val">{formatArea(totalAreaM2)}</span>
               </div>
               <div className="settings-stat-row">
-                <span className="stat-label">Internal Canonical Unit:</span>
-                <span className="stat-val">Metres (m)</span>
+                <span className="stat-label">Staged Items:</span>
+                <span className="stat-val">{project?.stagedFurniture?.length || 0}</span>
               </div>
             </div>
 
             <div className="project-file-actions">
               <button type="button" className="btn-primary" onClick={onExportProjectJSON}>
-                ⬇️ Export Project to JSON
+                ⬇️ Export Project JSON
               </button>
 
               <label className="btn-secondary file-upload-label">
-                ⬆️ Import Project from JSON
+                ⬆️ Import Project JSON
                 <input
                   type="file"
                   accept=".json"
@@ -1151,6 +776,14 @@ export default function LeftSidebar({
                   onChange={onImportProjectJSON}
                 />
               </label>
+
+              <button
+                type="button"
+                className="btn-danger-outline"
+                onClick={onResetToDefault1BHK}
+              >
+                ↺ Restore Default Spacious 1BHK
+              </button>
             </div>
           </div>
         )}
